@@ -31,7 +31,7 @@ Use GNU Make, Python 3.12, Node.js 24 and GNU sha256sum. The runtime bundles are
 | `make release` | Build, run smoke and input tests, and verify checksums |
 | `make verify` | Also check every map, Part 2 objectives, hacking and tonic equipment |
 
-[GitHub Actions](.github/workflows/build.yml) uploads tested builds on pull requests and pushes to main. To publish, change `VERSION` (for example, `1.0.1`) and merge into main. The workflow creates the matching `v1.0.1` release and attaches all three files. Matching version tags, published releases and manual runs are also supported.
+[GitHub Actions](.github/workflows/build.yml) runs automated tests on pushes to main and pull requests. To release, commit the new VERSION and publish a GitHub Release tagged with the matching version (for example, v1.0.1). The release workflow tests the build and attaches the HTML, web ZIP and checksums.
 
 ## Credits
 
