@@ -1,0 +1,459 @@
+/* Runs on a dedicated thread. Only a 320 x 240 RGB565 image and I/O
+   events cross the worker boundary. No guest network or native file I/O. */
+'use strict';
+if(typeof machine==='undefined')importScripts('abi.js','spans.js','arm.js','brew.js','levels.js','story.js');
+let game,files,mode='',stopped=true,interval,last=0,exiting=false,saved,paused=false,boost=false;
+let baseFiles,campaign=null,devMap=null,entering=null;
+const keys=new Map(),send=(type,data)=>postMessage({type,data});
+const code={up:0x31,down:0x32,left:0x33,right:0x34,ok:0x35,back:0x30,lsk:0x36,rsk:0x37,ammo:0x33,
+ fire:0x26,use:0x21,strafeL:0x28,strafeR:0x2a,weapon:0x24,plasmid:0x22,star:0x2b,pound:0x2c};
+const motion={up:0x23,down:0x29,left:0x25,right:0x27};
+// Touch controls for the Nokia 7705 build. The game owns the active
+// player, camera and collision tests. Resolve the pointers on each tick
+// because loading a saved game can move all three objects.
+const stickAxes=[0,0],lookDelta=[0,0];
+const tileTaps=[];
+let manualView=0,walkRate=1,lookRate=1;
+let autoRescue=true;
+function setPreferences(values){
+ const rate=(value,low,high)=>Number.isFinite(value)?Math.max(low,Math.min(high,value))/100:1;
+ walkRate=rate(values?.walk,50,200);
+ lookRate=rate(values?.look,25,250);
+ autoRescue=values?.autoRescue!==false;
+ if(!autoRescue)lostSince=null;
+}
+function resetAxes(){
+ stickAxes.fill(0);lookDelta.fill(0);
+ tileTaps.length=0;
+}
+// Mirror the applet's task 100 dispatch at 0xc7730, 0xc77f8 and
+// 0xc7ef8. Scene+500 requests the first Medical Pavilion lesson and can
+// stay set throughout later hacks. The liquid's row and the puzzle ID
+// vary across machines and must never be used as menu indicators.
+function hackBoard(){
+ const {W}=game,manager=W[0x225900>>2];
+ if(!manager||W[(manager+0x138)>>2]!==100)return 0;
+ const scene=W[(manager+0xd8)>>2];
+ return scene&&W[(scene+0x1f0)>>2];
+}
+function hackMode(board){
+ if(!board)return 'hackWait';
+ const {W,B}=game;
+ if(W[(board+0x2774)>>2])return 'hack'; // instruction page
+ if(W[(board+0x2770)>>2])return 'offer';
+ if(B[board+0x2778])return 'hack'; // success or failure
+ return 'pipes';
+}
+function chooseHack(choice){
+ if(mode!=='offer'||paused||stopped||!Number.isInteger(choice)||choice<0||choice>3)return;
+ const board=hackBoard();
+ if(hackMode(board)!=='offer')return;
+ if(choice>=2){
+   // Let the applet check cash, tools and availability. Highlight the
+   // requested secondary action via Down, leaving confirmation to OK.
+   game.B[board+0x1318]=choice-2;
+   input('option','down',true);input('option','down',false);return;
+ }
+ game.B[board+0x1318]=choice;
+ input('offer','ok',true);input('offer','ok',false);
+}
+function pipeBoard(){
+ const board=hackBoard(),{H}=game;
+ if(hackMode(board)!=='pipes')return 0;
+ return H[(board+0x12ac)>>1]<6&&H[(board+0x12ae)>>1]<6?board:0;
+}
+function queueTile(cell){
+ if(mode!=='pipes'||paused||stopped||!Array.isArray(cell)||cell.length!==2||
+    !cell.every(n=>Number.isInteger(n)&&n>=0&&n<6)||tileTaps.length>=12)return;
+ // A direct touch takes over from a held direction immediately.
+ for(const [id,key] of keys)if(motion[key.action])release(id);
+ tileTaps.push(cell);
+}
+function pipeKey(){
+ if(!tileTaps.length||mode!=='pipes'||keys.size)return;
+ const board=pipeBoard();
+ if(!board){tileTaps.length=0;return}
+ const cell=tileTaps.shift();
+ if(cell==='flow')return 0xe000+code.ok;
+ // Move only the cursor. The game still processes the normal 5 key,
+ // including reveal, swap, liquid flow, victory and failure.
+ game.H.set(cell,(board+0x12ac)>>1);
+ return 0xe000+code.fire;
+}
+function playerView(){
+ const W=game.W,manager=W[(0x2258e0+32)>>2],scene=W[(manager+0xd8)>>2];
+ const player=W[(scene+0x20)>>2],cam=W[(scene+0x1c)>>2];
+ if(!manager||!scene||!player||!cam||W[(player+0x2b8)>>2]!==cam||W[cam>>2]!==0x11ff8)return;
+ return {player,cam};
+}
+
+// Keep only positions, never a snapshot of gameplay. All coordinates are
+// signed 16.16 values. The newest point tracks the player's actual feet,
+// with earlier points spaced out so waiting in place cannot erase the trail.
+const trail=[],RESCUE_MS=2000;
+let area=null,sample=null,lostSince=null,lastCheck=0,landingChecks=0;
+function resetGround(){
+ area=sample=lostSince=null;lastCheck=landingChecks=0;trail.length=0;
+}
+function floorProbe(actor,caller,result,hit){
+ // Center and three additional probes. Other actors share the result
+ // buffer, so capture the player's result here, before another query.
+ if(!result||mode!=='play'||(caller!==0xce74&&caller!==0xcee8&&caller!==0xcf64&&caller!==0xd010))return;
+ const view=playerView();
+ if(view?.player!==actor)return;
+ // A miss with flag zero requests another probe, except on the last try.
+ if(!hit&&!game.B[result]&&caller!==0xd010)return;
+ const W=game.W,i=result>>2;
+ sample={actor,hit,point:null};
+ if(hit&&caller===0xce74&&W[i+6]>=32768){
+   // The player places its camera origin one unit above this contact.
+   sample.point=[W[i+2],W[i+3]+65536,W[i+4]];
+ }
+}
+function groundArea(view){
+ if(!view)return null;
+ const W=game.W,m=W[0x225900>>2];
+ return [W[(m+0xd8)>>2],view.player,view.cam,W[(m+12)>>2]].join('/');
+}
+function canWalk(view){
+ if(mode!=='play'||!view||game.B[view.player+0x233]!==1)return false;
+ const W=game.W,m=W[0x225900>>2],task=W[(m+0x138)>>2];
+ // Task 8 allows walking during the theater script. Keep manual rescue.
+ return task===13||task===8;
+}
+function nearby(a,b,units){
+ return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<units*65536;
+}
+function markGround(point){
+ const n=trail.length;
+ if(n&&point.every((v,i)=>v===trail[n-1][i]))return;
+ if(n>=2&&nearby(trail[n-1],trail[n-2],12))trail[n-1]=point;
+ else trail.push(point);
+ if(trail.length>9)trail.shift();
+}
+function recover(automatic){
+ const view=playerView();
+ if(stopped||!canWalk(view)||classify()!=='play'||area!==groundArea(view)||!trail.length){
+   if(!automatic)send('notice','No safe position recorded here yet.');
+   return;
+ }
+ const i=(view.cam+172)>>2,current=game.W.subarray(i,i+3);
+ let n=trail.length-1;
+ // The game may consider an invisible floor safe. Press again to back
+ // up farther, even if it has already reported another hit at this spot.
+ if(!automatic&&nearby(current,trail[n],1)){
+   while(n>=0&&nearby(current,trail[n],6))n--;
+   if(n<0){send('notice','No earlier position available here.');return}
+ }
+ const target=trail[n];
+ // Don't reuse a marginal ledge on the strength of one frame of contact.
+ while(n>0&&nearby(target,trail[n-1],6))n--;
+ trail.length=n;lostSince=sample=null;landingChecks=3;
+ clearKeys();
+ game.W.set(target,i);
+ send('rescued',automatic?'Auto rescue · Back on solid ground':'Returned to solid ground');
+}
+function trackGround(now){
+ const view=playerView(),id=groundArea(view);
+ if(area!==id){resetGround();area=id}
+ if(!canWalk(view)){
+   lostSince=null;
+   if(mode!=='menu')resetGround();
+   return;
+ }
+ const W=game.W,m=W[0x225900>>2];
+ // Loading, scripted camera/weapon sequences and long gaps between
+ // physics updates must never count towards a rescue.
+ const scripted=W[(m+0x138)>>2]!==13||W[(m+0xa0)>>2]!==0;
+ if(scripted||now-lastCheck>350)lostSince=null;
+ if(!sample||sample.actor!==view.player)return;
+ lastCheck=now;
+ if(sample.hit){
+   lostSince=null;
+   const at=(view.cam+172)>>2;
+   if(sample.point?.every((v,i)=>W[at+i]===v)){
+     if(landingChecks&&--landingChecks)return;
+     markGround(sample.point);
+   }
+   return;
+ }
+ if(landingChecks)landingChecks=3;
+ if(!autoRescue||scripted||!trail.length)return;
+ if(lostSince===null)lostSince=now;
+ if(now-lostSince>=RESCUE_MS)recover(true);
+}
+function applyLook(){
+ const [dx,dy]=lookDelta;
+ if(!dx&&!dy)return;
+ lookDelta.fill(0);
+ if(mode!=='play'||classify()!=='play')return;
+ const view=playerView();if(!view)return;
+ const {player,cam}=view,W=game.W,f=(cam+0xb8)>>2;
+ // The handset's two rotation routines turn about local axes in 10°
+ // and 3° steps. Use the same 16.16 basis with continuous angles and a
+ // level horizon. Reading the current pose preserves scripted camera moves.
+ const x=W[f],y=W[f+1],z=W[f+2],rad=Math.PI/180;
+ if(!Math.hypot(x,z))return;
+ manualView=player;
+ const yaw=Math.atan2(x,z)-dx*rad;
+ const pitch=Math.max(-55*rad,Math.min(55*rad,Math.atan2(y,Math.hypot(x,z))-dy*rad));
+ const c=Math.cos(yaw),s=Math.sin(yaw),u=Math.cos(pitch),v=Math.sin(pitch);
+ W.set([s*u,v,c*u,-s*v,u,-c*v,-c,0,s].map(n=>Math.round(n*65536)),f);
+ // Match the player's heading as well as the render camera.
+ const h=(player+0x278)>>2,circle=360*65536;
+ W[h]=((W[h]-Math.round(dx*65536))%circle+circle)%circle;
+}
+function moveStick(x,y){
+ if(mode!=='play'||paused||stopped)return;
+ const scale=Math.max(1,Math.hypot(x,y));
+ stickAxes[0]=x/scale;stickAxes[1]=y/scale;
+ for(const [id,value,negative,positive] of [['stickX',x,'strafeL','strafeR'],['stickY',y,'up','down']]){
+   if(!value)release(id);
+   else input(id,value<0?negative:positive,true);
+ }
+}
+// The applet's keypad routine at 0xbea08 selects only one direction.
+// Combine the stick axes at the native movement calls before the engine
+// handles walls, stairs, collision response, pickups and triggers.
+function movement(pc,r){
+ if(mode!=='play')return;
+ const returnTo=r[14]-BASE;
+ if(pc===0xf51a0){
+   if(returnTo===0xbebac)r[2]=Math.round(r[2]*(Math.abs(stickAxes[0])||1)*walkRate);
+   return;
+ }
+ if(returnTo!==0xbea74&&returnTo!==0xbeae0)return;
+ let [x,y]=stickAxes;
+ if(!x&&!y){
+   for(const k of keys.values()){
+     if(k.action==='strafeL')x=-1;
+     if(k.action==='strafeR')x=1;
+   }
+   if(!x){r[1]=Math.round(r[1]*walkRate);return}
+   x*=Math.SQRT1_2;y=Math.SQRT1_2;
+ }
+ const W=game.W,cam=r[0];
+ if(W[cam>>2]!==0x11ff8)return;
+ const f=(cam+0xb8)>>2,p=(cam+0xac)>>2,right=(cam+0xd0)>>2;
+ const len=Math.hypot(W[f],W[f+2])||65536;
+ // Normalize in the ground plane so looking up does not slow a walk.
+ r[1]=Math.round(r[1]*Math.abs(y)*65536*walkRate/len);
+ if(x){
+   W[p]+=Math.round(6*x*walkRate*W[right]);
+   W[p+2]+=Math.round(6*x*walkRate*W[right+2]);
+ }
+}
+function classify(){
+ // The applet's game manager owns the active resource list, cutscene
+ // and pause flags.
+ const W=game.W,p=W[(0x2258e0+32)>>2]>>2;
+ if(!p)return 'menu';
+ const field=off=>W[p+(off>>2)];
+ if(field(0xfc)||!field(0xc))return 'menu';
+ if(field(0x48)===0)return field(0x138)===11?'loading':'film';
+ // Gene Bank stations need directional input and both soft keys.
+ if(field(0x138)===25)return 'menu';
+ // A gene pickup leaves the task in play while the handset waits for
+ // OK, directional selection and LSK. Show the actual menu controls.
+ if(field(0x138)===13&&field(0xd8)&&W[(field(0xd8)+704)>>2])return 'menu';
+ if(field(0x138)===100)return hackMode(hackBoard());
+ // LOWER_WEAPON also sets +0xa0 on the way into Footlight Theater.
+ // Follow the applet's walk check at 0x649f8 so the player can still
+ // cross the balcony while Atlas speaks. The intro disables walking.
+ if(field(0xa0)){
+   const view=playerView();
+   if(!view||game.B[view.player+0x233]!==1)return 'story';
+ }
+ return 'play';
+}
+function draw(){
+ const pixels=game.screen().slice();
+ postMessage({type:'frame',data:pixels,mode,arrow:mode==='play'&&journey?journey.arrow:null},[pixels.buffer]);
+}
+function input(id,action,held){
+ if(!game||stopped||paused||entering)return;
+ let cur=keys.get(id);
+ if(!held){if(cur&&cur.frames)release(id);else if(cur)cur.up=true;return}
+ if(mode==='hackWait')return;
+ if(mode==='title'&&action!=='ok'&&action!=='num5')return;
+ if(journey&&(action==='use'||action==='num0')&&storyUse(playerView()))return;
+ if(mode==='pipes'&&action==='ok'&&tileTaps.length){
+   if(tileTaps.at(-1)!=='flow')tileTaps.push('flow');
+   return;
+ }
+ if(mode==='pipes')tileTaps.length=0; // manual cursor controls take priority
+ if(cur&&cur.action===action&&!cur.up)return;
+ if(cur)release(id);
+ const k=0xe000+(action.startsWith('num')?0x21+Number(action.slice(-1)):
+     ((mode==='play'||mode==='pipes')&&motion[action])||code[action]);
+ if(!Number.isFinite(k))return;
+ const first=![...keys.values()].some(x=>x.k===k);
+ const repeat=mode==='pipes'&&motion[action]?game.now+320:0;
+ keys.set(id,{action,k,frames:0,up:false,repeat});
+ if(first)game.key(k,true);
+ if(mode==='title'){
+   last=performance.now();
+   mode='menu';run();
+ }
+}
+function release(id){
+ const k=keys.get(id)?.k;keys.delete(id);
+ if(k&&![...keys.values()].some(x=>x.k===k))game.key(k,false);
+}
+function clearKeys(){resetAxes();for(const id of [...keys.keys()])release(id);boost=false}
+function updateMode(){
+ const next=classify();
+ if(next!==mode){
+   resetAxes();
+   if(next!=='play'&&next!=='menu')manualView=0;
+   for(const [id,item] of keys)if(motion[item.action]||item.action.startsWith('strafe'))release(id);
+   mode=next;
+ }
+}
+function run(){
+ clearTimeout(interval);
+ if(stopped||paused||mode==='title')return;
+ try{
+   const start=performance.now();
+   let dt=Math.max(18,Math.min(95,Math.round(start-last)));last=start;
+   const fast=mode==='loading'||boost||!!entering;
+   if(fast)dt=boost?105:58;
+   applyLook();
+   // The puzzle consumes direction edges, unlike walking. Leave time
+   // for a one-cell nudge before repeating a held stick or arrow.
+   if(mode==='pipes'&&keys.size===1){
+     const key=keys.values().next().value;
+     if(key.repeat&&!key.up&&game.now>=key.repeat){
+       game.key(key.k,false);game.key(key.k,true);key.repeat=game.now+135;
+     }
+   }
+   const tileKey=pipeKey();
+   if(tileKey)game.key(tileKey,true);
+   sample=null;game.tick(dt);
+   if(tileKey)game.key(tileKey,false);
+   if(exiting){if(campaign)resumeCampaign();else load('title');return}
+   for(const [id,key] of keys){
+     key.frames++;
+     if(key.up&&key.frames>=1)release(id);
+   }
+   if(entering){
+     const m=game.W[0x225900>>2],view=playerView();
+     if(++entering.ticks>480)throw Error('The selected level did not finish loading');
+     // Wait for the opening fade and inventory restoration to finish.
+     if(view&&classify()==='play'&&game.B[view.player+0x233]===1&&game.W[(m+312)>>2]===13){
+       equipMap(game,view.player,entering.slot);
+       atEntrance(view);
+       entering=null;send('levelReady',devMaps[devMap]);
+     }
+   }
+   if(!entering){
+     updateMode();if(journey?.arena)supportArena();trackGround(start);
+     if(journey)updateObjective();
+     if(campaign&&devMap<partTwoStart&&mode==='play'){
+       const map=game.W[(game.W[0x225900>>2]+264)>>2];
+       if(map!==devMap&&map>=0&&map<partTwoStart){devMap=map;send('dev',devMaps[map])}
+     }
+     draw();
+   }
+   const cost=performance.now()-start;
+   interval=setTimeout(run,fast?1:Math.max(0,(mode==='play'?33:36)-cost));
+ }catch(err){fail(err)}
+}
+function clearSession(){
+ resetGround();
+ clearTimeout(interval);exiting=false;keys.clear();resetAxes();manualView=0;boost=false;stopped=false;
+ send('silence');
+}
+function presentSession(){
+ for(const [id,obj] of game.objects){
+   if(obj.stops>game.now&&obj.clip)send('sound',[id,obj.clip,obj.volume]);
+ }
+ draw();last=performance.now();
+ if(!paused&&mode!=='title')interval=setTimeout(run,35);
+}
+function load(which){
+ if(campaign){resumeCampaign();return}
+ clearSession();
+ game.restore(files[which]);
+ if(saved)files['savedata.dat']=saved.slice();
+ mode=which==='title'?'title':classify();
+ presentSession();
+}
+// Reuse the CPU and ROM. Suspend the campaign between callbacks, retaining
+// its virtual files, including unsaved progress and the rescue trail. Dev
+// saves live only in the temporary directory until the next map launch.
+function switchFiles(directory){
+ for(const name of Object.keys(files))delete files[name];
+ Object.assign(files,directory);
+}
+function launchLevel(index,transfer){
+ if(!game||!Number.isInteger(index)||index<0||index>=devMaps.length)return;
+ clearKeys();
+ if(!campaign)campaign={state:game.snapshot(),directory:{...files},mode,manualView,area,trail:trail.slice(),landingChecks};
+ clearSession();switchFiles(baseFiles);
+ game.restore(files.arrival);
+ const slot=Math.min(index,partTwoStart-1);
+ devMap=index;mode='loading';entering={ticks:0,slot};
+ beginStory(index,transfer);
+ send('dev',devMaps[index]);
+ if(index>=partTwoStart)mountArea(game,files,index-partTwoStart,transfer?.back);
+ enterMap(game,slot);
+ last=performance.now();
+ if(!paused)interval=setTimeout(run,1);
+}
+function resumeCampaign(){
+ if(!campaign)return;
+ clearSession();switchFiles(campaign.directory);
+ game.restore(campaign.state);
+ ({mode,manualView,area,landingChecks}=campaign);
+ trail.push(...campaign.trail);
+ entering=campaign=devMap=null;
+ journey=null;send('objective',null);send('dev',null);presentSession();
+}
+function fail(e){
+ if(campaign){
+   console.error(e);resumeCampaign();
+   send('notice','Level test stopped. Your previous game is back.');return;
+ }
+ stopped=true;clearTimeout(interval);send('error',String(e));console.error(e)
+}
+self.onmessage=({data:m})=>{
+ try{
+   if(m.type==='init'){
+     setPreferences(m.preferences);
+     saved=m.save;files=m.files;baseFiles={...files};
+     game=machine(files['bio3d.mod'],files,{
+       movement,floorProbe,partTwo:()=>!!journey,
+       manualLook:player=>mode==='play'&&manualView!==0&&manualView===player,
+       warn:(...args)=>console.debug('BREW',...args),
+       save:(name,b)=>{if(!campaign&&name==='savedata.dat'){saved=b?.slice();send('save',saved)}},
+       sound:(...args)=>send('sound',args),exit:()=>{exiting=true}
+     });
+     load('title');
+   }else if(m.type==='level')launchLevel(m.data);
+   else if(m.type==='chapter')startChapter(m.data);
+   else if(m.type==='digits')enterDigits(m.data);
+   else if(m.type==='resumeCampaign')resumeCampaign();
+   else if(m.type==='preferences')setPreferences(m.data);
+   else if(m.type==='key')input(...m.data);
+   else if(m.type==='recover')recover(false);
+   else if(m.type==='hackChoice')chooseHack(m.data);
+   else if(m.type==='hackContinue'){
+     if(mode==='hack'&&hackMode(hackBoard())==='hack'){
+       input('continuePage','ok',true);input('continuePage','ok',false);
+     }
+   }
+   else if(m.type==='tile')queueTile(m.data);
+   else if(m.type==='move'&&m.data.every(Number.isFinite))moveStick(...m.data);
+   else if(m.type==='look'&&mode==='play'&&!stopped&&!paused&&m.data.every(Number.isFinite)){
+     lookDelta[0]+=m.data[0]*lookRate;lookDelta[1]+=m.data[1]*lookRate;
+   }
+   else if(m.type==='clear')clearKeys();
+   else if(m.type==='boost')boost=m.data;
+   else if(m.type==='load')load(m.data);
+   else if(m.type==='pause'){
+     paused=m.data;lostSince=null;clearKeys();clearTimeout(interval);last=performance.now();
+     if(!paused&&mode!=='title')interval=setTimeout(run,30);
+   }
+ }catch(e){fail(e)}
+};

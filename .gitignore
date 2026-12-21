@@ -1,0 +1,4 @@
+*.raw
+__pycache__/
+outputs/
+Bioshock3D.html

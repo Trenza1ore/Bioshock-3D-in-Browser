@@ -1,0 +1,41 @@
+PYTHON ?= python3
+NODE ?= node
+VERSION := $(strip $(file <VERSION))
+NAME := BioShock3D-$(VERSION)
+HTML := outputs/$(NAME).html
+PORT ?= 8000
+
+.PHONY: all build check test verify release serve clean help
+all: build
+
+build:
+	$(PYTHON) dev/distribution.py
+
+check:
+	$(PYTHON) dev/items.py
+	@for f in dist/*.js dev/*.cjs; do $(NODE) --check "$$f" || exit 1; done
+
+test: check build
+	COMPASS=1 $(NODE) dev/smoke.cjs "$(HTML)"
+	$(NODE) dev/input.cjs "$(HTML)"
+
+verify: test
+	LEVELS=1 $(NODE) dev/smoke.cjs "$(HTML)"
+	PASSAGES=1 TONIC=1 HACK5A=1 $(NODE) dev/smoke.cjs "$(HTML)"
+
+release: test
+	cd outputs && sha256sum -c SHA256SUMS
+
+serve:
+	$(PYTHON) -m http.server $(PORT) --bind 127.0.0.1 --directory dist
+
+clean:
+	rm -rf outputs
+
+help:
+	@echo 'build    Offline HTML, static site ZIP and checksums'
+	@echo 'serve    Local site on 127.0.0.1 (PORT=8000)'
+	@echo 'test     Static checks and browser worker/input tests'
+	@echo 'verify   Also test maps, objectives, hacking and tonics'
+	@echo 'release  Build, test and verify the release files'
+	@echo 'clean    Remove generated files'

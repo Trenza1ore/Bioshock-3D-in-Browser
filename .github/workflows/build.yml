@@ -1,0 +1,110 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the checked-in VERSION from main
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      publish: ${{ steps.version.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check version and release trigger
+        id: version
+        env:
+          REQUESTED: ${{ inputs.publish }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          version=$(cat VERSION)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          publish=false
+          if [[ "$GITHUB_EVENT_NAME" == release || "$GITHUB_REF_TYPE" == tag ]]; then
+            [[ "$GITHUB_REF_NAME" == "v$version" ]] || exit 1
+            publish=true
+          elif [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$REQUESTED" == true ]]; then
+              publish=true
+            elif [[ "$GITHUB_EVENT_NAME" == push ]]; then
+              if [[ "$BEFORE" =~ ^0+$ ]]; then
+                publish=true
+              else
+                changes=$(git diff --name-only "$BEFORE" HEAD -- VERSION)
+                if [[ "$changes" == VERSION ]]; then publish=true; fi
+              fi
+            fi
+          fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+      - name: Build, test and verify checksums
+        run: make release
+      - uses: actions/upload-artifact@v6
+        with:
+          name: BioShock3D-${{ steps.version.outputs.tag }}
+          path: |
+            outputs/*.html
+            outputs/*-web.zip
+            outputs/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency: release-${{ needs.build.outputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: BioShock3D-${{ needs.build.outputs.tag }}
+          path: outputs
+      - name: Attach the tested files to the matching GitHub Release
+        working-directory: outputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          sha256sum -c SHA256SUMS
+          target=$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha 2>/dev/null || true)
+          if [[ -n "$target" && "$target" != "$GITHUB_SHA" ]]; then
+            echo "Refusing to replace a release from a different commit."
+            exit 1
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            [[ "$target" == "$GITHUB_SHA" ]] || exit 1
+            gh release upload "$TAG" *.html *-web.zip SHA256SUMS --clobber
+          else
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "BioShock 3D in Browser $TAG" \
+              --notes "Open the standalone HTML locally, or extract the web ZIP to a static web server. Verify either download with SHA256SUMS. See the README for controls and restoration notes." \
+              *.html *-web.zip SHA256SUMS
+          fi

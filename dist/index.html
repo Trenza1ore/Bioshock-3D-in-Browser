@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#03181b">
+<title>BioShock 3D · Mobile</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="game.css">
+</head>
+<body data-mode="title">
+<svg aria-hidden="true" class="library" xmlns="http://www.w3.org/2000/svg"><defs>
+ <symbol id="city" viewBox="0 0 64 48">
+  <path fill="currentColor" stroke="none" d="M0 18l15 4v4L0 20zm4 6 11 4v3L4 26zm6 7 5 2v3l-5-3zm54-13-15 4v4l15-6zm-4 6-11 4v3l11-5zm-6 7-5 2v3l5-3zM18 17l5 2v21l-5-3zm28 0-5 2v21l5-3zM25 11l4-3v35l-4-2zm14 0-4-3v35l4-2zM32 0l1.4 6v39L32 47l-1.4-2V6z"/>
+ </symbol>
+ <symbol id="volume" viewBox="0 0 24 24"><path d="M4 9h3l5-4v14l-5-4H4zM15.5 8.5a5 5 0 0 1 0 7m3-10a9.2 9.2 0 0 1 0 13"/></symbol>
+ <symbol id="quiet" viewBox="0 0 24 24"><path d="M4 9h3l5-4v14l-5-4H4zM16 10l5 5m0-5-5 5"/></symbol>
+ <symbol id="full" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+ <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></symbol>
+ <symbol id="gamepad" viewBox="0 0 24 24"><path d="M8 6h8q3 0 4 4l1.6 6q.4 3.5-2.8 2.7L15 15H9l-3.8 3.7Q2 19.5 2.4 16L4 10q1-4 4-4z"/><path d="M8 9v4m-2-2h4m4.5 1h.3m2.2-2h.3" stroke-width="2"/></symbol>
+ <symbol id="gear" viewBox="0 0 24 24">
+  <circle cx="12" cy="12" r="3.35"/>
+  <path d="M10 2h4l.55 2.64a8 8 0 0 1 2.55 1.5l2.57-.85 2 3.46-2 1.81a8 8 0 0 1 0 2.88l2 1.81-2 3.46-2.57-.85a8 8 0 0 1-2.55 1.5L14 22h-4l-.55-2.64a8 8 0 0 1-2.55-1.5l-2.57.85-2-3.46 2-1.81a8 8 0 0 1 0-2.88l-2-1.81 2-3.46 2.57.85a8 8 0 0 1 2.55-1.5Z"/>
+ </symbol>
+ <symbol id="pauseGlyph" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+ <symbol id="plans" viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></symbol>
+ <symbol id="next" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 5l10 7L2 19zm10 0 10 7-10 7z"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+ <symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
+ <symbol id="hand" viewBox="0 0 24 24"><path d="M7.2 12V5.8a1.5 1.5 0 0 1 3 0v5.3V3.4a1.5 1.5 0 0 1 3 0v7.4V5.2a1.5 1.5 0 0 1 3 0v6.5V8a1.5 1.5 0 0 1 3 0v6.5c0 4.1-2.6 7-6.5 7-3.1 0-4.5-.8-6.1-3.6l-3.7-6.1c-1-1.9 1.2-3 2.5-1.4l1.8 2.4z"/></symbol>
+ <symbol id="bolt" viewBox="0 0 24 24"><path d="M14.8 2 4 14h7l-1.8 8L20 10h-7z" fill="currentColor"/></symbol>
+ <symbol id="pistol" viewBox="0 0 24 24"><path d="M2 6h19v4H11l-1 3-2 6H3l2-8-3-1zM10 14h3l1-4M6 6V4m13 2V4"/><path d="M5 8h3"/></symbol>
+ <symbol id="plus" viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" fill="currentColor"/></symbol>
+ <symbol id="reload" viewBox="0 0 24 24"><path d="M19.8 10A8 8 0 1 0 19 16M20 4v6h-6" stroke-width="2.3"/></symbol>
+ <symbol id="ammo" viewBox="0 0 24 24"><path d="M4 17V9l2-5 2 5v8m2 0V7l2-5 2 5v10m2 0V9l2-5 2 5v8M4 20h4m2 0h4m2 0h4"/></symbol>
+ <symbol id="crouch" viewBox="0 0 24 24"><circle cx="15" cy="4" r="2" fill="currentColor"/><path d="m12 8-5 6 7 1 3 6m-5-13 4 4h5M9 17l-4 4H2" stroke-width="2.4"/></symbol>
+ <symbol id="corner" viewBox="0 0 80 80">
+  <path d="M1 72V17L17 1h55M5 51V19L19 5h32M9 39V22L22 9h17" stroke-width="1.4"/>
+  <path d="m11 12 5-5h15v4H19l-8 8v12H7V16Z" fill="currentColor" stroke="none"/>
+  <path d="m1 73 4-8V45l-4 5zM73 1l-8 4H45l5-4Z" fill="currentColor" stroke="none"/>
+ </symbol>
+</defs></svg>
+<div class="ocean"></div>
+<main id="console">
+<header>
+ <div class="brand"><svg><use href="#city"/></svg><span>BioShock <b>3D</b></span></div>
+ <nav aria-label="Player settings">
+  <button id="dev" title="Dev menu (L)" aria-label="Dev menu" aria-haspopup="dialog" aria-controls="levelPicker" disabled><svg><use href="#plans"/></svg><b id="devLabel">Dev</b></button>
+  <button id="controls" title="Controls (H)" aria-label="Controls"><svg><use href="#gamepad"/></svg><span>Controls</span></button>
+  <button id="settings" title="Settings (comma)" aria-label="Settings" aria-haspopup="dialog" aria-controls="preferences"><svg><use href="#gear"/></svg><span>Settings</span></button>
+  <i></i>
+  <button id="sound" aria-label="Mute" title="Mute (M)"><svg><use href="#volume"/></svg><svg><use href="#quiet"/></svg></button>
+  <button id="fullscreen" aria-label="Full screen" title="Full screen (F)"><svg><use href="#full"/></svg><svg><use href="#shrink"/></svg></button>
+ </nav>
+</header>
+<div class="rack">
+ <section class="monitor" aria-label="Game display">
+  <div class="trim"></div>
+  <div class="picture">
+   <canvas width="320" height="240" id="screen" aria-label="BioShock 3D. Drag to look around. Tap to attack or confirm in menus."></canvas>
+   <span id="tileTarget" aria-hidden="true" hidden></span>
+   <div id="loading" role="status"><svg><use href="#city"/></svg><strong id="loaderText">Descending to Rapture</strong><div class="meter"></div><small id="detail"></small><button id="retry" hidden>Reload</button></div>
+   <div id="devLoading" role="status" hidden><svg><use href="#plans"/></svg><strong id="devStatus"></strong><div class="meter"></div></div>
+   <svg id="compass" hidden viewBox="0 0 320 240" aria-hidden="true"></svg>
+   <button id="objective" hidden aria-label="Current objective" aria-haspopup="dialog">
+    <span id="goalName"></span>
+   </button>
+   <div id="toast" hidden role="status"></div>
+  </div>
+  <svg class="corner tl"><use href="#corner"/></svg><svg class="corner tr"><use href="#corner"/></svg>
+  <svg class="corner bl"><use href="#corner"/></svg><svg class="corner br"><use href="#corner"/></svg>
+  <span class="filigree"><i></i></span>
+ </section>
+ <div class="under">
+  <div class="offerActions"><button id="chooseHack" class="plaque">Hack</button><button id="cancelHack" class="flat">Cancel</button></div>
+  <div class="hackHint">Tap to continue</div>
+  <div class="pipeHint">Tap a pipe or use the stick + Tile</div>
+  <div class="startrow">
+   <button id="partTwo" class="flat" hidden>Part 2</button>
+  </div>
+  <div class="shortcuts"><span><kbd>↑</kbd><kbd>↓</kbd>Navigate</span><span><kbd>Enter</kbd>Select</span><span><kbd>Esc</kbd>Back</span></div>
+  <div class="movie">
+   <button data-key="rsk" class="flat" id="skip">Skip <kbd>RSK</kbd></button>
+   <button data-key="speed" class="flat"><svg><use href="#next"/></svg>Hold to speed up</button>
+  </div>
+  <div class="playing">
+   <button data-key="lsk" title="Reload / refill EVE (R)"><svg><use href="#reload"/></svg>Reload</button>
+   <button data-key="ammo" title="Change ammo (X)"><svg><use href="#ammo"/></svg>Ammo</button>
+   <button data-key="rsk" title="First aid (V)"><svg><use href="#plus"/></svg>Heal</button>
+  </div>
+ </div>
+</div>
+<section class="leftpad" aria-label="Movement">
+ <div class="stickbox">
+  <div id="stick" role="group" aria-label="Move forward, back or sideways. Drag the game view to look around.">
+   <div class="marks"></div><div class="well"></div>
+   <i class="north"></i><i class="east"></i><i class="south"></i><i class="west"></i>
+   <div id="knob"><div></div></div>
+  </div>
+  <span class="movement"><span>Move</span><span>Navigate</span></span>
+ </div>
+</section>
+<section class="rightpad" aria-label="Actions">
+ <div class="selectpad">
+  <button data-key="back" title="Back (Esc)" class="round back">Back</button>
+  <button id="menuOK" data-key="ok" title="Select (Enter)" class="round gold ok">OK</button>
+ </div>
+ <div class="pipepad">
+  <button id="pipeFlow" class="round back" data-key="ok" title="Increase flow speed (Enter)">Flow</button>
+  <button id="pipeTile" class="round gold ok" data-key="num5" title="Reveal or swap the selected tile (5)">Tile</button>
+ </div>
+ <div class="battlepad">
+  <button class="round" data-key="plasmid" title="Plasmid (1)"><svg><use href="#bolt"/></svg><span>Plasmid</span></button>
+  <button class="round" data-key="weapon" title="Weapon (3)"><svg><use href="#pistol"/></svg><span>Weapon</span></button>
+  <button class="round" data-key="ok" title="Crouch or stand (C)"><svg><use href="#crouch"/></svg><span>Crouch</span></button>
+  <button class="round use" data-key="use" title="Use or pick up (Space)"><svg><use href="#hand"/></svg><span>Use</span></button>
+  <button class="round gold fire" data-key="fire" title="Attack (J or mouse click)"><svg><use href="#target"/></svg><span>Attack</span></button>
+ </div>
+</section>
+<div class="functionKeys">
+ <button data-key="lsk" class="flat">LSK</button><button data-key="rsk" class="flat">RSK</button>
+</div>
+<button data-key="back" id="pause" class="flat" aria-label="Pause game" title="Pause / save (Esc)"><svg><use href="#pauseGlyph"/></svg><span>Pause</span></button>
+</main>
+<dialog id="levelPicker" aria-labelledby="levelTitle">
+ <form method="dialog"><button class="close" aria-label="Close Dev menu"><svg><use href="#close"/></svg></button></form>
+ <div class="pickerTop">
+  <h1 id="levelTitle"><svg><use href="#plans"/></svg>Dev menu</h1>
+  <div class="partTabs" role="group" aria-label="Game">
+   <button id="tab1" aria-controls="part1" aria-pressed="true">Part 1</button>
+   <button id="tab2" aria-controls="part2" aria-pressed="false">Part 2</button>
+   <button id="tabFilm" aria-controls="endings" aria-pressed="false">Endings</button>
+  </div>
+ </div>
+ <div id="endings" hidden>
+  <button class="reelCard" id="goodEnding">
+   <span class="filmCell"><img id="goodThumb" alt=""></span>
+   <span class="reelName"><svg><use href="#next"/></svg>Good ending <small>12 panels</small></span>
+  </button>
+  <button class="reelCard" id="badEnding">
+   <span class="filmCell"><img id="badThumb" alt=""></span>
+   <span class="reelName"><svg><use href="#next"/></svg>Bad ending <small>14 panels</small></span>
+  </button>
+  <p>Original Part 2 artwork · Reconstructed playback</p>
+ </div>
+ <div id="levelOptions">
+ <div class="levelLayout">
+  <div class="chapters" id="part1">
+   <div role="group" aria-label="Welcome to Rapture"><span>Welcome to Rapture</span>
+    <button id="stage1A" aria-pressed="true">1A</button><button id="stage1B" aria-pressed="false">1B</button></div>
+   <div role="group" aria-label="Medical Pavilion"><span>Medical Pavilion</span>
+    <button id="stage2A" aria-pressed="false">2A</button><button id="stage2B" aria-pressed="false">2B</button></div>
+   <div role="group" aria-label="Neptune’s Bounty"><span>Neptune’s Bounty</span>
+    <button id="stage3A" aria-pressed="false">3A</button><button id="stage3B" aria-pressed="false">3B</button></div>
+   <div role="group" aria-label="Smuggler’s Hideout"><span>Smuggler’s Hideout</span>
+    <button id="stage4" aria-pressed="false">4</button></div>
+  </div>
+  <div class="chapters" id="part2" hidden>
+   <div role="group" aria-label="Fort Frolic"><span>Fort Frolic</span>
+    <button id="stage5A" aria-pressed="false">5A</button><button id="stage5B" aria-pressed="false">5B</button></div>
+   <div role="group" aria-label="Hephaestus"><span>Hephaestus</span>
+    <button id="stage6A" aria-pressed="false">6A</button><button id="stage6B" aria-pressed="false">6B</button></div>
+   <div role="group" aria-label="Rapture Central Control"><span>Rapture Central Control</span>
+    <button id="stage7" aria-pressed="false">7</button></div>
+   <div role="group" aria-label="Olympus Heights"><span>Olympus Heights</span>
+    <button id="stage8A" aria-pressed="false">8A</button><button id="stage8B" aria-pressed="false">8B</button></div>
+   <div role="group" aria-label="Point Prometheus"><span>Point Prometheus</span>
+    <button id="stage9" aria-pressed="false">9</button></div>
+   <div role="group" aria-label="Proving Grounds"><span>Proving Grounds</span>
+    <button id="stage10" aria-pressed="false">10</button></div>
+   <div role="group" aria-label="Fontaine"><span>Fontaine</span>
+    <button id="stage11" aria-pressed="false">11</button></div>
+  </div>
+  <figure class="plan"><canvas width="256" height="256" id="floorPlan" aria-hidden="true"></canvas>
+   <figcaption id="areaName" aria-live="polite"></figcaption></figure>
+ </div>
+ <p class="kit">$500 <span>·</span> 7 kits <span>·</span> 7 hypos <span>·</span> 5 Auto-Hacks</p>
+ <p id="devNote">Your game stays paused. Test saves are temporary.</p>
+ <div class="guideActions"><button class="flat" id="leaveTest" hidden>Resume game</button><button class="plaque" id="launchLevel">Start 1A</button></div>
+ </div>
+</dialog>
+<dialog id="keypad" aria-labelledby="keypadName">
+ <form method="dialog"><button class="close" aria-label="Close keypad"><svg><use href="#close"/></svg></button></form>
+ <section>
+  <div class="chapterLabel">Combination lock</div>
+  <h1 id="keypadName">Locked door</h1>
+  <output id="digits" aria-label="Door code">— — — —</output>
+  <p id="dialHint" role="status">Enter four digits</p>
+  <button class="flat" id="readClue" aria-expanded="false" aria-controls="doorClue">Read diary</button>
+  <p id="doorClue" hidden></p>
+ </section>
+ <div class="numberPad">
+  <button id="dial1">1</button><button id="dial2">2</button><button id="dial3">3</button>
+  <button id="dial4">4</button><button id="dial5">5</button><button id="dial6">6</button>
+  <button id="dial7">7</button><button id="dial8">8</button><button id="dial9">9</button>
+  <button id="dialClear">Clear</button><button id="dial0">0</button><button id="dialUndo" aria-label="Delete digit">⌫</button>
+ </div>
+</dialog>
+<dialog id="chapterChoice" aria-labelledby="chapterTitle">
+ <form method="dialog"><button class="close" aria-label="Close"><svg><use href="#close"/></svg></button></form>
+ <div class="chapterLabel">Part 2 · Last entrance</div>
+ <h1 id="chapterTitle">Continue</h1>
+ <p>Continue from this entrance with your supplies. Starting over replaces this checkpoint. Part 1 saves stay separate.</p>
+ <div class="guideActions"><button id="freshChapter" class="flat">Start over</button><button id="continueChapter" class="plaque">Continue</button></div>
+</dialog>
+<dialog id="journal" aria-labelledby="journalTitle">
+ <form method="dialog"><button class="close" aria-label="Close"><svg><use href="#close"/></svg></button></form>
+ <div id="journalLabel"></div><h1 id="journalTitle"></h1>
+ <p id="journalText"></p>
+ <small id="journalHint"></small>
+ <div class="guideActions"><button id="journalDone" class="plaque">Continue</button></div>
+</dialog>
+<dialog id="cinema" aria-labelledby="filmTitle">
+ <form method="dialog"><button class="close" aria-label="Close film"><svg><use href="#close"/></svg></button></form>
+ <div class="filmTop"><h1 id="filmTitle">Ending</h1><span id="filmCount"></span></div>
+ <button id="filmScreen" class="filmCell" aria-label="Pause or resume"><img id="filmArt" alt=""></button>
+ <p id="filmCaption" hidden></p>
+ <div class="filmTrack"><div id="filmProgress"></div></div>
+ <div class="filmButtons">
+  <button id="filmPrev" aria-label="Previous panel"><svg><use href="#next"/></svg></button>
+  <button id="filmToggle" class="plaque" autofocus>Pause</button>
+  <button id="filmNext" aria-label="Next panel"><svg><use href="#next"/></svg></button>
+  <button id="skipFilm" class="flat" hidden>Skip</button>
+ </div>
+</dialog>
+<dialog id="preferences" aria-labelledby="settingsTitle">
+ <form method="dialog"><button class="close" aria-label="Close settings"><svg><use href="#close"/></svg></button></form>
+ <h1 id="settingsTitle"><svg><use href="#gear"/></svg>Settings</h1>
+ <div class="prefBody">
+ <div>
+ <div class="setting">
+  <div class="settingLabel"><label for="walkSpeed">Walking speed</label><output id="walkValue" for="walkSpeed">100%</output></div>
+  <input type="range" id="walkSpeed" min="50" max="200" step="5" value="100" autofocus>
+  <div class="ends" aria-hidden="true"><span>50%</span><span>200%</span></div>
+ </div>
+ <div class="setting">
+  <div class="settingLabel"><label for="lookSpeed">Camera sensitivity</label><output id="lookValue" for="lookSpeed">100%</output></div>
+  <input type="range" id="lookSpeed" min="25" max="250" step="5" value="100">
+  <div class="ends" aria-hidden="true"><span>25%</span><span>250%</span></div>
+ </div>
+ </div>
+ <div class="rescueOptions">
+  <label for="autoRescue">Auto rescue<input id="autoRescue" type="checkbox" role="switch" aria-describedby="rescueHint" checked></label>
+  <p id="rescueHint">Return to safety after 2 seconds without solid ground.</p>
+  <button id="recover" class="flat" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4.5"/><path d="m5 5 3.8 3.8m6.4 6.4L19 19M5 19l3.8-3.8m6.4-6.4L19 5" stroke-width="3"/></svg>Return to solid ground</button>
+ </div>
+ </div>
+ <small id="settingsNote" role="status">Changes save automatically in this browser.</small>
+ <div class="guideActions"><button id="defaults" class="flat">Reset to defaults</button><button id="settingsDone" class="plaque">Done</button></div>
+</dialog>
+<dialog id="guide">
+ <form method="dialog"><button class="close" aria-label="Close"><svg><use href="#close"/></svg></button></form>
+ <h1>Controls</h1>
+ <p>Move with the left stick. Push sideways to strafe or diagonally to move in both directions. Drag the screen to look around and tap to attack. In menus, tap the screen for OK.</p>
+ <div class="keylist">
+  <div>Move &amp; strafe <b>W A S D</b></div>
+  <div>Look around <b>Swipe · Mouse drag</b></div>
+  <div>Turn left / right <b>← · →</b></div>
+  <div>Attack <b>J · Click · 5</b></div>
+  <div>Use / pick up <b>Space · 0</b></div>
+  <div>Plasmid / weapon <b>1 · 3</b></div>
+  <div>Change ammo <b>X</b></div>
+  <div>Reload / refill EVE <b>R · LSK</b></div>
+  <div>Heal / skip scene <b>V · RSK</b></div>
+  <div>Crouch / OK <b>C · Enter</b></div>
+  <div>Back / pause <b>Esc · P</b></div>
+  <div>Dev menu <b>L</b></div>
+  <div>Part 2 objective <b>G</b></div>
+ </div>
+ <p><b>Gene Bank</b> · Approach a station and press Attack (5) when prompted. Use the stick to select a category, LSK to confirm and RSK to go back. The first station is in Medical Pavilion B.</p>
+ <p><b>Hacking</b> · Press Use near the device. Tap Hack or Cancel, then tap to advance the instructions. Tap a covered tile to reveal it. Tap an open tile to swap it with the pipe at the top left. Nudge the stick or arrows one square, or hold to repeat. Press Tile or 5 to reveal or swap. Once the pipes connect, press Flow or Enter.</p>
+ <p><b>Stuck outside the map?</b> Open Settings and choose Return to solid ground. Use it again to step farther back. This works with Auto rescue off and keeps your items and progress.</p>
+ <p><b>Part 2</b> · Start from the title or choose a Dev area. Follow the gold arrow and tap the objective to read it. When the prompt turns green, press Use or Space. Starting from the title saves a checkpoint at each area entrance. Select Part 2 again to continue. The last two areas are unfinished.</p>
+ <p><b>Dev menu</b> · Each fresh Dev start gives you $500, 7 first aid kits, 7 EVE hypos, 5 Auto-Hack Tools and gear from earlier maps. In 1A, find your first wrench and plasmid. On a tonic screen, use OK, select a slot with the stick and press LSK to equip. Each launch starts fresh. Open Dev again to return to the game you paused. Dev runs are temporary and leave both saves alone.</p>
+ <p>For Part 1, press OK and select New Game. To save, use Pause, then Save. Choose Load in the game menu to return to that save on this browser.</p>
+ <div class="guideActions"><button id="titleReturn" class="flat">Title screen</button><button id="guideDone" class="plaque">Done</button></div>
+ <small>BioShock 3D · Nokia 7705 · BREW 1.5.2.1<br>Studio Tridev / Indiagames · © 2007–2009 Take-Two Interactive Software</small>
+</dialog>
+<dialog id="prompt"><h1>Return to title?</h1><p>Unsaved progress will be lost. Your saved game will stay on this browser.</p><div class="guideActions"><button class="flat" id="cancel">Cancel</button><button class="plaque" id="reset">Return</button></div></dialog>
+<script src="io.js"></script>
+<script src="cinema.js"></script>
+<script src="compass.js"></script>
+<script src="controls.js"></script>
+</body></html>
