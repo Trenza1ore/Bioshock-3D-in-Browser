@@ -3,16 +3,9 @@ name: Build and release
 on:
   push:
     branches: [main]
-    tags: ['v*.*.*']
   pull_request:
   release:
     types: [published]
-  workflow_dispatch:
-    inputs:
-      publish:
-        description: Publish the checked-in VERSION from main
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -23,7 +16,6 @@ jobs:
     timeout-minutes: 15
     outputs:
       tag: ${{ steps.version.outputs.tag }}
-      publish: ${{ steps.version.outputs.publish }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -39,29 +31,18 @@ jobs:
       - name: Check version and release trigger
         id: version
         env:
-          REQUESTED: ${{ inputs.publish }}
+          EVENT: ${{ github.event_name }}
         run: |
           version=$(cat VERSION)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
-          publish=false
-          if [[ "$GITHUB_EVENT_NAME" == release || "$GITHUB_REF_TYPE" == tag ]]; then
+          if [[ "$EVENT" == release ]]; then
             [[ "$GITHUB_REF_NAME" == "v$version" ]] || exit 1
-            publish=true
-          elif [[ "$GITHUB_REF" == refs/heads/main ]]; then
-            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$REQUESTED" == true ]]; then
-              publish=true
-            elif [[ "$GITHUB_EVENT_NAME" == push ]]; then
-              # Retry an unpublished version after a failed release job.
-              if ! git show-ref --verify --quiet "refs/tags/v$version"; then
-                publish=true
-              fi
-            fi
           fi
-          echo "publish=$publish" >> "$GITHUB_OUTPUT"
       - name: Build, test and verify checksums
-        run: make release
-      - uses: actions/upload-artifact@v6
+        run: make test
+      - if: github.event_name == 'release'
+        uses: actions/upload-artifact@v6
         with:
           name: BioShock3D-${{ steps.version.outputs.tag }}
           path: |
@@ -73,7 +54,7 @@ jobs:
 
   publish:
     needs: build
-    if: needs.build.outputs.publish == 'true'
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -105,7 +86,6 @@ jobs:
             [[ "$target" == "$GITHUB_SHA" ]] || exit 1
             gh release upload "$TAG" *.html *-web.zip SHA256SUMS --clobber
           else
-            gh release create "$TAG" --target "$GITHUB_SHA" --title "BioShock 3D in Browser $TAG" \
-              --notes "Open the standalone HTML locally, or extract the web ZIP to a static web server. Verify either download with SHA256SUMS. See the README for controls and restoration notes." \
-              *.html *-web.zip SHA256SUMS
+            echo "Published release missing"
+            exit 1
           fi
