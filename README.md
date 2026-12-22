@@ -1,23 +1,23 @@
 # BioShock 3D in Browser
 
-Run Indiagames’ 3D flip-phone adaptation of *BioShock* in a modern browser. A JavaScript ARM emulator and BREW compatibility layer run the Nokia 7705 executable (1.5.2.1) with its original 320 × 240 renderer.
+Run Indiagames' 3D flip-phone adaptation of *BioShock* in a modern browser. A JavaScript ARM emulator and BREW compatibility layer are created to run the Nokia 7705 executable (v1.5.2.1) with its original 320 × 240 renderer.
 
 **[Download the latest release](https://github.com/Trenza1ore/Bioshock-3D-in-Browser/releases/latest)** · [Controls and restoration notes](docs/Guide.md) · [Playthrough checklist](docs/BioShock3D-Playthrough.md)
 
-Open the release HTML for offline play, or serve the extracted web ZIP over HTTP. Press **OK → New Game** for Part 1. Choose **Part 2** on the title screen to start in Fort Frolic. Each part has its own save. Saves stay in the current browser and may be separate between local files and websites.
+Open the release HTML for offline play, or serve the extracted web ZIP over HTTP. Press **OK → New Game** for Part 1. Choose **Part 2** on the title screen to start in Fort Frolic (start of part 2). Each part has its own save as they were designed to be separate games. Saves stay in the current browser.
 
 ## What’s restored
 
-The [original mobile adaptation](https://bioshock.fandom.com/wiki/BioShock_3D_%28Mobile_Game%29) was split into parts. [Indiagames developers describe the production](https://www.gadgets360.com/games/features/bioshock-mobile-3d-making-of-1737364), and [Hidden Palace documents the unreleased Part 2 prototype](https://hiddenpalace.org/BioShock_3D_Part_2_%28Aug_25%2C_2009_prototype%29).
+The [original mobile adaptation](https://bioshock.fandom.com/wiki/BioShock_3D_%28Mobile_Game%29) was split into 2 parts. Check [this interview where Indiagames developers describe the production](https://www.gadgets360.com/games/features/bioshock-mobile-3d-making-of-1737364), and [Hidden Palace website for the unreleased Part 2 prototype](https://hiddenpalace.org/BioShock_3D_Part_2_%28Aug_25%2C_2009_prototype%29).
 
 - **Part 1** includes seven maps with the downloadable data restored from the [preservation archive](https://archive.org/details/bioshock3d_mobile).
-- **Part 2** adapts ten prototype maps to the handset engine. Browser scripts link 43 objectives across 13 visits, with diary clues, keypads, checkpoints, a 3D waypoint arrow and both surviving illustrated endings.
+- **Part 2** adapts ten prototype maps to our engine. Browser scripts link 43 objectives across 13 visits, with diary clues, keypads, checkpoints, a 3D waypoint arrow and both surviving illustrated endings.
 - **Remaining gaps** include the Proving Grounds escort and Fontaine boss fight. The last arena leads to an ending selector. Some story interactions are reconstructed and continuous playtesting is ongoing.
 
-## Browser features
+## New features
 
 - Walk and strafe with the stick or WASD. Drag to look around. Adjust movement speed and camera sensitivity independently.
-- Hack by tapping tiles or using the stick and **Tile**. Return to solid ground manually or enable automatic rescue.
+- Hack by tapping tiles or using the stick and **Tile**. When gliched out of the world, player can return to solid ground manually or enable automatic rescue.
 - Open **Dev** with the gamepad icon or **L** to jump to any of the 17 maps or replay an ending. Test starts have earlier gear and full supplies. Your campaign stays separate.
 
 ## Build and release
@@ -35,4 +35,4 @@ Use GNU Make, Python 3.12, Node.js 24 and GNU sha256sum. The runtime bundles are
 
 ## Credits
 
-Unofficial preservation project. Original game by Studio Tridev / Indiagames and 2K. BREW interface reference from Brew2Droid / Zeebx. The [MIT licence](LICENSE) covers original project code. Game binaries, artwork, audio and trademarks belong to their respective owners. See the bundled licences for [Jost](dist/Jost-OFL.txt) and [Bebas](dist/Bebas-OFL.txt).
+Unofficial preservation project. Original game by Studio Tridev, Indiagames and 2K. Emulation code for the BREW interface used [Brew2Droid](https://github.com/samsixx6/Brew2Droid) as reference during development. The [MIT + NO CLAUDE License](LICENSE) covers original project code. Game binaries, artwork, audio and trademarks belong to their respective owners. See the bundled licences for [Jost](dist/Jost-OFL.txt) and [Bebas](dist/Bebas-OFL.txt).
