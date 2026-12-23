@@ -368,8 +368,9 @@ function readPage(label,title,text,hint=''){
 byId('journalDone').onclick=()=>journal.close();
 byId('objective').onclick=()=>{
  const g=currentGoal;if(!g||mode!=='play')return;
- const note=g.code==='10'?'The escort is unfinished. Follow the original route through the atrium to the lift.':
-   g.code==='11'?'The archive contains the arena and injector. The boss encounter is unfinished. Reach the injector to view the ending choices.':
+ const note=g.code==='9'&&g.step<=2?'The Big Daddy carries the Suit Control System, shown as “Unknown”. Follow the arrow to Little Wonders and press Use to take the separate sample.':
+   g.code==='10'?'The escort is unfinished. Follow the original route through the atrium to the lift.':
+   g.code==='11'?'Drain Fontaine with the syringe, defeat him and return to the injector for the ending choices.':
    g.code==='7'&&g.step===2?'Press Crouch or C to fit under the vent. Press it again to stand on the other side.':
    g.use==='Enter code'?'Press Use to open the keypad. Read diary shows the clue.':
    g.code==='5B'?'The photo targets use the original locations. Move close and press Use or Space to collect the photo.':
@@ -380,6 +381,14 @@ function crossing(code){
  resetInput();silence();byId('devLoading').hidden=false;
  byId('devStatus').textContent='Loading '+code+' · '+areaNames[code];
 }
+function voltageSound(cue){
+ if(cue==='cancel'){processSound([-701,null,0]);return}
+ const file=cue==='friendly'?'security_bot_hacked_whir.qcp':cue==='sentry'?'bot_fire.qcp':cue==='deploy'?'security_bot_activate.qcp':cue==='needle'?'little_sister_insert_needle.qcp':cue==='drain'?'little_sister_extract_adam.qcp':cue==='break'?'grenade_explosion.qcp':cue==='ignite'?'incinerate.qcp':cue==='blast'?'grenade_explosion.qcp':cue==='throw'?'grenade_launcher_fire.qcp':cue==='charge'?'electrobolt.qcp':cue==='hit'?'enemy_electrocuted.qcp':null;
+ if(!file||!clips)return;
+ const key=Object.keys(clips).find(k=>clips[k][3]===file);
+ if(key)processSound([cue==='sentry'?-704:cue==='needle'?-703:(cue==='charge'||cue==='ignite')?-701:-702,key,36]);
+}
+
 function sequence(key){
  if(key==='endings'){byId('dev').click();showEndings(true);byId('goodEnding').focus();return}
  if(key==='ryan'){

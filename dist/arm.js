@@ -319,8 +319,51 @@ function processor(mem,host,options={}) {
        // even the out-of-map path that sets the game's success flag.
        if(pc===BASE+0x2a8b4&&options.floorProbe){
          const result=W[(r[4]+24)>>2],sp=r[13]>>2;
+         if(fontaineFloor(W[sp+48],W[sp+57]-BASE,result))r[0]=result+20;
          options.floorProbe(W[sp+48],W[sp+57]-BASE,result,r[0]===result+20);
        }
+       // On map 11, lift the handset enemy gauge above the taller head.
+       // Both the bezel and fill share an atlas and a vertical centre.
+       if(pc===BASE+0x20d10&&journey?.arena&&W[(r[13]>>2)+6]===55&&
+          ((r[6]===50&&W[(r[4]>>2)+3]===193)||(r[6]===52&&W[(r[4]>>2)+3]===204))){
+         r[6]-=40;W[(r[13]>>2)+6]-=40;
+       }
+       // Both native melee and scripted projectiles enter the same
+       // player handler. Sender, recipient and event id must all match.
+       if(pc===BASE+0x339ac&&journey?.boss?.active&&!journey.boss.done&&
+          W[r[1]>>2]===journey.boss.actor&&W[(r[1]+4)>>2]===r[0]&&B[r[1]+8]===17){
+         const damage=W[(r[1]+16)>>2];
+         if(damage&&r[1]!==journey.boss.message)B[damage]=Math.round(3*B[damage]);
+       }
+       if(journey?.arena){
+        const boss=journey.boss,bot=boss?.escort;
+        if(bot&&pc===BASE+0x3722c&&r[0]===boss.actor&&W[r[1]>>2]===bot.actor&&B[r[1]+8]===17){
+         r[0]=0;pc=r[14];continue;
+        }
+        if(bot&&pc===BASE+0x20d10&&W[(bot.player+1008)>>2]===bot.actor&&r[6]===12&&W[(r[4]>>2)+3]===204&&W[(r[13]>>2)+6]===15){
+         const sp=r[13]>>2;
+         const width=Math.max(1,Math.min(39,Math.round(39*W[(bot.actor+336)>>2]/450)));
+         r[5]=Math.round(65536*39/width);W[sp+1]=W[sp+5]=W[sp+9]=115+width;W[sp+3]=W[sp+7]=width;
+        }
+        if(pc===BASE+0x1f198&&r[1]===546&&W[(r[4]+296)>>2]===186){
+         if(!journey.released){thrustMesh(r[4],true);r[3]+=240;r[1]=426}else r[1]=120;
+        }
+        if(pc===BASE+0x1f198&&r[1]===1680&&!journey.released)thrustMesh(r[4],false);
+        if(boss&&pc===BASE+0x1f198&&r[1]===96&&W[(W[(boss.actor+816)>>2]+144)>>2]===r[4]){
+         if(!journey.released)restraints(boss,r[4]);else r[1]=0;
+        }
+        if(boss&&!journey.released){
+         if(pc===BASE+0x3722c&&r[0]===boss.actor&&B[r[1]+8]===17){r[0]=0;pc=r[14];continue}
+         if(pc===BASE+0xd584c&&r[0]===boss.actor){r[0]+=0x410;r[1]=0;r[2]=1;pc=BASE+0xd3a48;continue}
+         if(pc===BASE+0x1f198&&r[1]===1797)boundPose(boss,r[3]);
+        }
+       }
+       // Once the palm has a visible world pose, hold the actor during windup.
+       // Keep the applet model pass active and release AI on launch.
+       if(pc===BASE+0xd584c&&journey?.boss?.charge&&r[0]===journey.boss.actor&&journey.boss.charge.palm&&!journey.boss.charge.from){
+         r[0]+=0x410;r[1]=0;r[2]=1;pc=BASE+0xd3a48;continue;
+       }
+       if(pc===BASE+0x1f198&&r[1]===1797&&journey?.boss?.active&&!journey.boss.done)poseArms(journey.boss,r[3]);
        let f=blocks[pc>>>2];
        if(!f || pc&3){
          if(pc<BASE){

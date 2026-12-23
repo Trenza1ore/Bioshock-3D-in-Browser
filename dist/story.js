@@ -140,6 +140,8 @@ function storyUse(view){
  }
  if(goal.action==='Read diary')send('diary',j.area.diaries[goal.diary]);
  if(goal.action==='Take Lot 192'&&j.step>1)game.H[(view.player+332)>>1]=100;
+ if(devMaps[devMap]==='9'&&goal.action==='Search')send('notice','Suit Control System · Find the pheromone in Little Wonders');
+ if(devMaps[devMap]==='9'&&goal.action==='Take sample')send('notice','Pheromone sample collected');
  if(goal.action==='Take photo')send('notice','Photograph collected');
  if(goal.action==='Place EMP')send('notice','Core overloaded');
  if(goal.action==='Post photos')send('notice','Cohen’s masterpiece is complete');
@@ -168,6 +170,7 @@ function updateObjective(){
  if(!j||!canWalk(view))return;
  const goal=j.stages[j.step];
  if(!goal)return;
+ if(j.arena&&!j.boss?.done){bossGoal(j);return}
  const pos=objectivePosition(view),route=goal.track,last=route.length-1;
  const dest=route[last],d=distanceTo(dest,pos);
  const target=devMaps.indexOf(goal.action);
@@ -189,7 +192,7 @@ function updateObjective(){
  if(!j.ready)j.arrow=routeView(game.W,view.cam,dx,rise,dz);
  const i=(view.cam+184)>>2,fx=game.W[i],fz=game.W[i+2];
  const direction=Math.atan2(fx*dz-fz*dx,fx*dx+fz*dz)*180/Math.PI;
- const data={code:devMaps[devMap],title:goal.title,detail:goal.detail,step:j.step+1,total:j.stages.length,
+ const data={code:devMaps[devMap],title:devMaps[devMap]==='9'&&j.step===1?'Pheromone · Little Wonders':goal.title,detail:goal.detail,step:j.step+1,total:j.stages.length,
    use:j.ready?(target>=partTwoStart?'Travel to '+goal.action:goal.action):'',
    angle:Math.round(direction/3)*3};
  const signature=[j.step,data.use,data.angle].join('/');
@@ -204,10 +207,10 @@ function readArena(mesh){
  const lines=new TextDecoder().decode(mesh).split(/\r?\n/);
  const [n,m]=lines[1].split(' ').map(Number);
  const vertices=[null,...lines.slice(2,n+2).map(line=>line.split(' ').map(x=>x/65536))];
- const floors=[];
+ const floors=[];floors.faces=[];
  for(let t=n+2;t<n+m+2;t++){
    const [a,b,c,,,nz]=lines[t].split(' ').map(Number);
-   if(nz<=30000)continue;
+   floors.faces.push([vertices[a],vertices[b],vertices[c]]);if(nz<=30000)continue;
    const [x,y,z]=vertices[a],[x2,y2,z2]=vertices[b],[x3,y3,z3]=vertices[c];
    const ax=x2-x,ay=y2-y,bx=x3-x,by=y3-y,det=ax*by-bx*ay;
    if(Math.abs(det)<.0001)continue;

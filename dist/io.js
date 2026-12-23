@@ -106,6 +106,7 @@ function handle({data:{type,data,mode:state,arrow}}){
  else if(type==='crossing')crossing(data);
  else if(type==='keypad')openLock(data);
  else if(type==='lockResult')checkLock(data);
+ else if(type==='voltage')voltageSound(data);
  else if(type==='sequence')sequence(data);
  else if(type==='checkpoint')storeEntrance(data);
  else if(type==='diary')readPage(data[0],data[1],data[2]);

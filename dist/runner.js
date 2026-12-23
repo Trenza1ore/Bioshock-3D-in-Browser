@@ -257,6 +257,8 @@ function classify(){
  // OK, directional selection and LSK. Show the actual menu controls.
  if(field(0x138)===13&&field(0xd8)&&W[(field(0xd8)+704)>>2])return 'menu';
  if(field(0x138)===100)return hackMode(hackBoard());
+ const escort=journey?.boss?.escort;
+ if(escort&&!escort.friendly&&game.B[escort.actor+329]===2&&!field(112))return 'hack';
  // LOWER_WEAPON also sets +0xa0 on the way into Footlight Theater.
  // Follow the applet's walk check at 0x649f8 so the player can still
  // cross the balcony while Atlas speaks. The intro disables walking.
@@ -267,10 +269,10 @@ function classify(){
  return 'play';
 }
 function draw(){
- const pixels=game.screen().slice();
+ const pixels=game.screen().slice();if(journey?.boss?.shade)shadeEnd(pixels,journey.boss.shade);if(journey?.arena&&mode==='play')voltageFX(pixels,journey.boss,playerView());if(journey?.arena&&!journey.released&&mode==='play')openingFX(pixels,journey);
  postMessage({type:'frame',data:pixels,mode,arrow:mode==='play'&&journey?journey.arrow:null},[pixels.buffer]);
 }
-function input(id,action,held){
+function input(id,action,held){if(journey?.boss?.take)return;if(held&&mode==='play'&&journey?.arena&&!journey.released&&drainInput(action))return;
  if(!game||stopped||paused||entering)return;
  let cur=keys.get(id);
  if(!held){if(cur&&cur.frames)release(id);else if(cur)cur.up=true;return}
@@ -318,6 +320,10 @@ function run(){
    let dt=Math.max(18,Math.min(95,Math.round(start-last)));last=start;
    const fast=mode==='loading'||boost||!!entering;
    if(fast)dt=boost?105:58;
+   if(journey?.boss?.take && renderDefeat(journey.boss,dt)){
+     draw();interval=setTimeout(run,Math.max(0,40-(performance.now()-start)));return;
+   }
+   if(journey?.drain)setDrainCamera();
    applyLook();
    // The puzzle consumes direction edges, unlike walking. Leave time
    // for a one-cell nudge before repeating a held stick or arrow.
@@ -329,7 +335,7 @@ function run(){
    }
    const tileKey=pipeKey();
    if(tileKey)game.key(tileKey,true);
-   sample=null;game.tick(dt);
+   sample=null;game.tick(dt);restoreGrip();restoreArm(journey?.boss);
    if(tileKey)game.key(tileKey,false);
    if(exiting){if(campaign)resumeCampaign();else load('title');return}
    for(const [id,key] of keys){
@@ -348,7 +354,7 @@ function run(){
    }
    if(!entering){
      updateMode();if(journey?.arena)supportArena();trackGround(start);
-     if(journey)updateObjective();
+     if(journey?.arena)fontaineTick(playerView(),dt);if(journey&&!journey.boss?.take)updateObjective();
      if(campaign&&devMap<partTwoStart&&mode==='play'){
        const map=game.W[(game.W[0x225900>>2]+264)>>2];
        if(map!==devMap&&map>=0&&map<partTwoStart){devMap=map;send('dev',devMaps[map])}
@@ -435,11 +441,11 @@ self.onmessage=({data:m})=>{
    else if(m.type==='digits')enterDigits(m.data);
    else if(m.type==='resumeCampaign')resumeCampaign();
    else if(m.type==='preferences')setPreferences(m.data);
-   else if(m.type==='key')input(...m.data);
+   else if(journey?.boss?.take&&['move','recover','boost'].includes(m.type))return;else if(m.type==='key')input(...m.data);
    else if(m.type==='recover')recover(false);
    else if(m.type==='hackChoice')chooseHack(m.data);
    else if(m.type==='hackContinue'){
-     if(mode==='hack'&&hackMode(hackBoard())==='hack'){
+     if(mode==='hack'&&(hackMode(hackBoard())==='hack'||journey?.boss?.escort&&game.B[journey.boss.escort.actor+329]===2)){
        input('continuePage','ok',true);input('continuePage','ok',false);
      }
    }

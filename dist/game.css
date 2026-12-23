@@ -505,3 +505,13 @@ body:not(.active) #objective,body:has(#devLoading:not([hidden])) #objective{disp
  #keypad h1{font-size:22px}
  #keypad .close{right:7px;top:6px}
 }
+
+/* Match the header's safe area even when iOS displays its browser bars. */
+@media (orientation:landscape) and (min-aspect-ratio:1101/1000) {
+ body.active #pause {
+  left:max(var(--edge),env(safe-area-inset-left,0px));
+  right:auto;
+  top:calc(env(safe-area-inset-top,0px) + max(46px,var(--shelf)));
+  z-index:5;
+ }
+}
