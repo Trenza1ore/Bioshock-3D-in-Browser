@@ -1,0 +1,170 @@
+{
+  "phone.1": {
+    "en": "REMEMBER WHEN",
+    "zh": "还记得吗？"
+  },
+  "phone.2": {
+    "en": "RAPTURE FIT",
+    "zh": "在智能手机的时代到来前"
+  },
+  "phone.3": {
+    "en": "IN YOUR POCKET?",
+    "zh": "生化奇兵也曾推出过手游版"
+  },
+  "back.1": {
+    "en": "THE LOST NOKIA MOBILE PORT",
+    "zh": "一度失传的诺基亚翻盖机版"
+  },
+  "back.2": {
+    "en": "BIOSHOCK 3D IS BACK",
+    "zh": "《生化奇兵 3D》回来了"
+  },
+  "back.3": {
+    "en": "Originally built for BREW phones",
+    "zh": "最初为高通BREW平台开发"
+  },
+  "welcome.1": {
+    "en": "Welcome back to Rapture",
+    "zh": "欢迎重返销魂城"
+  },
+  "welcome.2": {
+    "en": "PLAY IN YOUR",
+    "zh": "打开浏览器"
+  },
+  "welcome.3": {
+    "en": "BROWSER",
+    "zh": "即可游玩"
+  },
+  "welcome.4": {
+    "en": "Purely in-browser",
+    "zh": "全程离线"
+  },
+  "keys.1": {
+    "en": "CHOOSE YOUR CONTROLS",
+    "zh": "适配多种操作方式"
+  },
+  "keys.2": {
+    "en": "TOUCH   /   KEYBOARD & MOUSE",
+    "zh": "触屏 ／ 键鼠"
+  },
+  "keys.3": {
+    "en": "Drag to look. Strafe with the stick. Tap to fire.",
+    "zh": "滑动镜头，摇杆移动，点按开火。"
+  },
+  "pipes.1": {
+    "en": "SECURITY BOT",
+    "zh": "骇入小游戏"
+  },
+  "pipes.2": {
+    "en": "TAP TO",
+    "zh": "现已支持"
+  },
+  "pipes.3": {
+    "en": "HACK",
+    "zh": "触屏操作"
+  },
+  "fall.1": {
+    "en": "AUTO RESCUE",
+    "zh": "自动救援功能"
+  },
+  "fall.2": {
+    "en": "FELL THROUGH",
+    "zh": "在穿模时"
+  },
+  "fall.3": {
+    "en": "THE FLOOR?",
+    "zh": "帮你返回地面"
+  },
+  "rescue.1": {
+    "en": "AUTO RESCUE",
+    "zh": "自动救援功能"
+  },
+  "rescue.2": {
+    "en": "BACK ON",
+    "zh": "在穿模时"
+  },
+  "rescue.3": {
+    "en": "SOLID GROUND",
+    "zh": "帮你返回地面"
+  },
+  "rescue.4": {
+    "en": "Manual recovery in Settings",
+    "zh": ""
+  },
+  "maps.1": {
+    "en": "LEVEL SELECT",
+    "zh": "关卡选择功能"
+  },
+  "maps.2": {
+    "en": "JUMP INTO",
+    "zh": "可任选地图"
+  },
+  "maps.3": {
+    "en": "ANY MAP",
+    "zh": "直接开玩"
+  },
+  "below.1": {
+    "en": "THE STORY DIDN’T END THERE",
+    "zh": "发行版里的故事在这就结束了"
+  },
+  "below.2": {
+    "en": "DEEPER INTO RAPTURE",
+    "zh": "但生化奇兵的故事还未完结"
+  },
+  "below.3": {
+    "en": "A second chapter survived in a development build.",
+    "zh": "我们在开发文件中提取了part 2的内容"
+  },
+  "second.1": {
+    "en": "DEV MENU",
+    "zh": "开发者菜单"
+  },
+  "second.2": {
+    "en": "UNRELEASED",
+    "zh": "可游玩未发行的"
+  },
+  "second.3": {
+    "en": "MAPS",
+    "zh": "所有地图"
+  },
+  "part2.1": {
+    "en": "RESTORED OBJECTIVES AND NAVIGATION",
+    "zh": "任务目标与导航已初步修复"
+  },
+  "part2.2": {
+    "en": "PART 2",
+    "zh": "生化奇兵 3D PART 2"
+  },
+  "part2.3": {
+    "en": "Partially playable, for the first time",
+    "zh": "大部分关卡已可游玩"
+  },
+  "end.1": {
+    "en": "WOULD YOU KINDLY",
+    "zh": "WOULD YOU KINDLY"
+  },
+  "end.2": {
+    "en": "RETURN TO RAPTURE?",
+    "zh": "RETURN TO RAPTURE?"
+  },
+  "end.3": {
+    "en": "BIOSHOCK 3D",
+    "zh": "生化奇兵 3D"
+  },
+  "end.4": {
+    "en": "IN BROWSER",
+    "zh": "浏览器版"
+  },
+  "end.5": {
+    "en": "V E R S I O N   1 . 0 . 0",
+    "zh": "版本 v1.0.0 现已发布"
+  },
+  "end.6": {
+    "en": "SCAN FOR GITHUB",
+    "zh": "扫码前往 GitHub"
+  },
+  "end.7": {
+    "en": "An unofficial game preservation project",
+    "zh": "本项目为非官方的游戏保存项目"
+  }
+}

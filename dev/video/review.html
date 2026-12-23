@@ -1,0 +1,266 @@
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>V10 双语字卡</title>
+<style>
+body{background:#081e24;color:#ffe6b9;font:16px/1.6 system-ui;margin:auto;max-width:900px;padding:24px 16px 120px}
+h1{font:700 25px serif}small{color:#8edbd3}fieldset{border:none;border-top:1px solid #385259;padding:16px 0;margin:0}
+input,textarea,button,select{box-sizing:border-box;font:inherit;border:1px solid #537779;border-radius:6px;padding:10px}
+input,textarea{display:block;width:100%;background:#103039;color:white;margin:6px 0}button,select{background:#edcf93;color:#07191e;margin:4px 3px 4px 0}
+#panel{padding:14px;background:#13343a;border-radius:10px}textarea{height:180px;font:14px monospace;background:#061a20}
+a{color:#aff5ed}#status{display:block}#bottom{margin-top:20px}
+</style>
+<h1>生化奇兵 3D · 双语字卡</h1>
+<p>每一行对应一个绘制位置。导出文件包含中英文两列。</p>
+<section id="panel">
+<button id="preview">生成 JSON</button><button id="copy">复制全文</button><button id="share">分享文件</button><button id="download">下载文件</button>
+<output id="status"></output><textarea hidden readonly aria-label="双语 JSON" id="json" style="display:none"></textarea>
+<details><summary>导入已保存的文案</summary><input type=file id="load" accept=".json,application/json"></details>
+</section>
+<p><select id="choose" aria-label="选择字卡"></select> <a href="#bottom">跳至末尾</a></p>
+<main></main><button id="bottom">生成并查看 JSON</button>
+<script>
+const original={
+  "phone.1": {
+    "en": "REMEMBER WHEN",
+    "zh": "还记得吗？"
+  },
+  "phone.2": {
+    "en": "RAPTURE FIT",
+    "zh": "在智能手机的时代到来前"
+  },
+  "phone.3": {
+    "en": "IN YOUR POCKET?",
+    "zh": "生化奇兵也曾推出过手游版"
+  },
+  "back.1": {
+    "en": "THE LOST NOKIA MOBILE PORT",
+    "zh": "一度失传的诺基亚翻盖机版"
+  },
+  "back.2": {
+    "en": "BIOSHOCK 3D IS BACK",
+    "zh": "《生化奇兵 3D》回来了"
+  },
+  "back.3": {
+    "en": "Originally built for BREW phones",
+    "zh": "最初为高通BREW平台开发"
+  },
+  "welcome.1": {
+    "en": "Welcome back to Rapture",
+    "zh": "欢迎重返销魂城"
+  },
+  "welcome.2": {
+    "en": "PLAY IN YOUR",
+    "zh": "打开浏览器"
+  },
+  "welcome.3": {
+    "en": "BROWSER",
+    "zh": "即可游玩"
+  },
+  "welcome.4": {
+    "en": "Purely in-browser",
+    "zh": "全程离线"
+  },
+  "keys.1": {
+    "en": "CHOOSE YOUR CONTROLS",
+    "zh": "适配多种操作方式"
+  },
+  "keys.2": {
+    "en": "TOUCH   /   KEYBOARD & MOUSE",
+    "zh": "触屏 ／ 键鼠"
+  },
+  "keys.3": {
+    "en": "Drag to look. Strafe with the stick. Tap to fire.",
+    "zh": "滑动镜头，摇杆移动，点按开火。"
+  },
+  "pipes.1": {
+    "en": "SECURITY BOT",
+    "zh": "骇入小游戏"
+  },
+  "pipes.2": {
+    "en": "TAP TO",
+    "zh": "现已支持"
+  },
+  "pipes.3": {
+    "en": "HACK",
+    "zh": "触屏操作"
+  },
+  "fall.1": {
+    "en": "AUTO RESCUE",
+    "zh": "自动救援功能"
+  },
+  "fall.2": {
+    "en": "FELL THROUGH",
+    "zh": "在穿模时"
+  },
+  "fall.3": {
+    "en": "THE FLOOR?",
+    "zh": "帮你返回地面"
+  },
+  "rescue.1": {
+    "en": "AUTO RESCUE",
+    "zh": "自动救援功能"
+  },
+  "rescue.2": {
+    "en": "BACK ON",
+    "zh": "在穿模时"
+  },
+  "rescue.3": {
+    "en": "SOLID GROUND",
+    "zh": "帮你返回地面"
+  },
+  "rescue.4": {
+    "en": "Manual recovery in Settings",
+    "zh": ""
+  },
+  "maps.1": {
+    "en": "LEVEL SELECT",
+    "zh": "关卡选择功能"
+  },
+  "maps.2": {
+    "en": "JUMP INTO",
+    "zh": "可任选地图"
+  },
+  "maps.3": {
+    "en": "ANY MAP",
+    "zh": "直接开玩"
+  },
+  "below.1": {
+    "en": "THE STORY DIDN’T END THERE",
+    "zh": "发行版里的故事在这就结束了"
+  },
+  "below.2": {
+    "en": "DEEPER INTO RAPTURE",
+    "zh": "但生化奇兵的故事还未完结"
+  },
+  "below.3": {
+    "en": "A second chapter survived in a development build.",
+    "zh": "我们在开发文件中提取了part 2的内容"
+  },
+  "second.1": {
+    "en": "DEV MENU",
+    "zh": "开发者菜单"
+  },
+  "second.2": {
+    "en": "UNRELEASED",
+    "zh": "可游玩未发行的"
+  },
+  "second.3": {
+    "en": "MAPS",
+    "zh": "所有地图"
+  },
+  "part2.1": {
+    "en": "RESTORED OBJECTIVES AND NAVIGATION",
+    "zh": "任务目标与导航已初步修复"
+  },
+  "part2.2": {
+    "en": "PART 2",
+    "zh": "生化奇兵 3D PART 2"
+  },
+  "part2.3": {
+    "en": "Partially playable, for the first time",
+    "zh": "大部分关卡已可游玩"
+  },
+  "end.1": {
+    "en": "WOULD YOU KINDLY",
+    "zh": "WOULD YOU KINDLY"
+  },
+  "end.2": {
+    "en": "RETURN TO RAPTURE?",
+    "zh": "RETURN TO RAPTURE?"
+  },
+  "end.3": {
+    "en": "BIOSHOCK 3D",
+    "zh": "生化奇兵 3D"
+  },
+  "end.4": {
+    "en": "IN BROWSER",
+    "zh": "浏览器版"
+  },
+  "end.5": {
+    "en": "V E R S I O N   1 . 0 . 0",
+    "zh": "版本 v1.0.0 现已发布"
+  },
+  "end.6": {
+    "en": "SCAN FOR GITHUB",
+    "zh": "扫码前往 GitHub"
+  },
+  "end.7": {
+    "en": "An unofficial game preservation project",
+    "zh": "本项目为非官方的游戏保存项目"
+  }
+};
+const get=id=>document.getElementById(id);
+const main=document.querySelector('main'),box=get('json'),statusText=get('status');
+const draftKey='bioshock-v10-review-zh-en-2';
+function validate(data){
+ for(const key of Object.keys(original)){
+  for(const lang of ['en','zh']){
+   const v=data[key]?.[lang];
+   if(key==='rescue.4' && lang==='zh' && v==='')continue;
+   if(typeof v!=='string'||!v.trim()||/[\r\n]/.test(v))throw Error('请检查 '+key+' '+lang);
+  }
+ }
+ return data;
+}
+let rows=JSON.parse(JSON.stringify(original));
+try{const saved=localStorage.getItem(draftKey);if(saved)rows=validate(JSON.parse(saved))}catch{}
+function save(){
+ if(!box.hidden)box.value=JSON.stringify(rows,null,2);
+ try{localStorage.setItem(draftKey,JSON.stringify(rows));statusText.textContent='已暂存到本机。'}catch{statusText.textContent='当前预览无法暂存，关闭前请复制全文。'}
+}
+function render(){
+ main.replaceChildren();
+ for(const id of Object.keys(original)){
+  const group=document.createElement('fieldset');
+  group.id=id;
+  const label=document.createElement('small');
+  label.textContent=id;
+  group.append(label);
+  for(const lang of ['en','zh']){
+   const input=document.createElement('input');
+   input.setAttribute('aria-label',id+' '+lang);
+   input.value=rows[id][lang];
+   if(id==='rescue.4' && lang==='zh')input.placeholder='留空隐藏此行';
+   input.oninput=()=>{rows[id][lang]=input.value;save()};
+   group.append(input);
+  }
+  main.append(group);
+ }
+}
+render();
+get('choose').add(new Option('跳到字卡',''));
+for(const id of Object.keys(original).filter(k=>k.endsWith('.1')))get('choose').add(new Option(id.split('.')[0]+' · '+rows[id].zh,id));
+get('choose').onchange=e=>get(e.target.value)?.scrollIntoView({block:'center'});
+function generate(){
+ try{box.value=JSON.stringify(validate(rows),null,2)}catch(e){statusText.textContent=e.message;return}
+ box.hidden=false;box.style.display='block';
+ statusText.textContent='已生成双语文案。若无法下载，可长按下方文字全选复制。';
+ box.focus();box.select();box.setSelectionRange(0,box.value.length);
+ return box.value;
+}
+get('preview').onclick=generate;
+get('bottom').onclick=()=>{generate();get('panel').scrollIntoView({block:'center'})};
+get('copy').onclick=async()=>{
+ const text=generate();if(!text)return;
+ try{await navigator.clipboard.writeText(text);statusText.textContent='已复制双语文案。'}
+ catch{if(document.execCommand?.('copy'))statusText.textContent='已复制双语文案。'}
+};
+get('download').onclick=()=>{
+ const text=generate();if(!text)return;
+ const a=document.createElement('a');
+ a.download='lines.json';
+ a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+};
+get('share').onclick=async()=>{
+ const text=generate();if(!text)return;
+ try{
+  const files=[new File([text],'lines.json',{type:'application/json'})];
+  await navigator.share(navigator.canShare?.({files})?{files}:{text});
+ }catch{statusText.textContent='分享未完成，可长按下方文字复制。'}
+};
+get('load').onchange=async e=>{
+ try{rows=validate(JSON.parse(await e.target.files[0].text()));render();save()}
+ catch{statusText.textContent='请导入包含全部行号的双语 JSON 文件。'}
+};
+</script></html>

@@ -1,0 +1,43 @@
+let t=0;const controls=[];
+function capture(){controls.push([mode,...stickAxes,...Array.from(keys.values(),k=>k.action)]);step();snap('take18/'+String(t++).padStart(4,'0'))}
+moveStick(0,-1);step(13)
+for(let i=0;i<2;i++){input("advance","use",true);input("advance","use",false)}
+globalThis.sfx=[];const startClock=clock
+function aim(u,v,z,rate=4){
+ const [x,y,h]=objectivePosition(playerView()),dist=Math.hypot(u-x,v-y),yaw=Math.atan2(u-x,y-v),now=Math.atan2(W[at+3],W[at+5]),rad=180/Math.PI
+ lookDelta[0]=Math.max(-rate,Math.min(rate,((now-yaw)*rad+540)%360-180))
+ lookDelta[1]=Math.max(-rate,Math.min(rate,(Math.atan2(W[at+4],65536)-Math.atan2(z-h-12,dist))*rad))
+}
+moveStick(0,0)
+while(journey.line===2)capture()
+while(t<480){
+ if(t%20===0)console.log(t,journey.line,journey.remaining,objectivePosition(playerView()))
+ moveStick(0,drainReady(playerView())?0:-.6)
+ if(t<188)aim(0,19,43,.75)
+ if(t>=188)aim(0,19,40,.52)
+ capture()
+ if(t>100&&!journey.remaining&&drainReady(playerView()))break
+}
+const stab=t
+input('drain','fire',true);capture();input('drain','fire',false)
+while(!journey.boss.active&&t<600)capture()
+const s=journey.boss
+capture()
+const d=s.escort,active=t
+console.log({stab,active})
+
+if(stab!==212||active!==285)throw Error('timing')
+for(let i=0;i<170;i++){
+ if([0,15,30].includes(i))input('swap','weapon',true)
+ if([1,16,31].includes(i))input('swap','weapon',false)
+ if([122,141].includes(i))input('shoot','fire',true)
+ if([125,144].includes(i))input('shoot','fire',false)
+ // Cue a hostile burst across the storm impact for this recording only.
+ if(i===50)d.next=s.clock+2110
+ const w=i<83?.2:i<99?.36:Math.min(1,.36+(i-99)*.13)
+ aim(...s.center.map((v,j)=>v*(1-w)+d.pos[j]*w),4)
+ moveStick(i<22?-.79:i<44?.2:i<73?.34:i<103?0:(18===18?.24:0),i<16?.15:i<41?-.2:i<73?.43:i<103?0:(18===18?-.41:-.48))
+ capture()
+ if(i%5===0)console.log(i,s.center.map(Math.round),d.pos.map(Math.round),objectivePosition(playerView()).map(Math.round),s.charge?.fire,d.shot)
+}
+fs.writeFileSync('take18/audio.json',JSON.stringify({startClock,t,controls,sfx:globalThis.sfx,stab,active}))
