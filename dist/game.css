@@ -86,6 +86,8 @@ body[data-mode=story] #skip{display:none}
 #knob div:before{content:"";width:57%;height:57%;border-radius:50%;border:1px solid #98d5b872;box-shadow:0 0 0 3px #0002,inset 0 3px 6px #0005}
 .movement{display:block;pointer-events:none;position:absolute;top:calc(100% + 12px);width:100%;text-align:center;text-shadow:0 2px 4px black,0 0 6px black;color:#e6ce9c;font:17px Bebas;letter-spacing:.16em}
 .selectpad,.battlepad,.pipepad{position:relative;width:100%;aspect-ratio:1.2}
+body[data-mode=dying] .leftpad,body[data-mode=dying] .rightpad,
+body[data-mode=revive] .leftpad,body[data-mode=revive] .selectpad .back{display:none}
 .pipepad,body[data-mode=pipes] .selectpad{display:none}
 body[data-mode=pipes] .pipepad,body[data-mode=pipes] .pipeHint{display:block}
 body[data-mode=offer] .offerActions{display:flex;align-items:center;justify-content:center;gap:14px}

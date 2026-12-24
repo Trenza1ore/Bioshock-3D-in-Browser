@@ -243,6 +243,22 @@ function movement(pc,r){
    W[p+2]+=Math.round(6*x*walkRate*W[right+2]);
  }
 }
+// The scene owns a writable Vita-Chamber record (XYZ and yaw in 16.16).
+// Direct launches skip the campaign trigger that replaces the arrival point.
+function revivalPoint(){
+ const {W}=game,m=W[0x225900>>2],scene=W[(m+216)>>2];
+ const ptr=scene&&W[(scene+560)>>2];
+ return ptr?W.subarray(ptr>>2,(ptr>>2)+4):null;
+}
+function seedRevival(view,previous){
+ const point=revivalPoint();
+ // Leave any native checkpoint set during loading alone. Later chamber
+ // activations overwrite this fallback normally.
+ if(!point||(combat<0&&!previous?.every((v,i)=>v===point[i])))return;
+ const i=(view.cam+172)>>2,w=game.W;
+ point.set(w.subarray(i,i+3));
+ point[3]=Math.round(Math.atan2(w[i+3],w[i+5])*180/Math.PI*65536);
+}
 function classify(){
  // The applet's game manager owns the active resource list, cutscene
  // and pause flags.
@@ -250,6 +266,14 @@ function classify(){
  if(!p)return 'menu';
  const field=off=>W[p+(off>>2)];
  if(field(0xfc)||!field(0xc))return 'menu';
+ // Scene 14 is the handset's revival prompt. At zero HP state 18
+ // plays the death fade. Automatic first aid can also reach zero briefly.
+ const scene=field(0xd8);
+ if(scene){
+   const state=game.B[scene+0x21c],player=W[(scene+32)>>2];
+   if(state===14)return 'revive';
+   if(state===18&&player&&game.H[(player+332)>>1]===0)return 'dying';
+ }
  if(field(0x48)===0)return field(0x138)===11?'loading':'film';
  // Gene Bank stations need directional input and both soft keys.
  if(field(0x138)===25)return 'menu';
@@ -284,7 +308,8 @@ function input(id,action,held){if(journey?.boss?.take)return;if(held&&mode==='pl
  if(!game||stopped||paused||entering)return;
  let cur=keys.get(id);
  if(!held){if(cur&&cur.frames)release(id);else if(cur)cur.up=true;return}
- if(mode==='hackWait')return;
+ if(mode==='dying'||mode==='hackWait')return;
+ if(mode==='revive'&&action!=='ok'&&action!=='num5')return;
  if(mode==='title'&&action!=='ok'&&action!=='num5')return;
  if(journey&&(action==='use'||action==='num0')&&storyUse(playerView()))return;
  if(mode==='pipes'&&action==='ok'&&tileTaps.length){
@@ -314,6 +339,7 @@ function clearKeys(){resetAxes();for(const id of [...keys.keys()])release(id);bo
 function updateMode(){
  const next=classify();
  if(next!==mode){
+   if(next==='dying'||next==='revive'||mode==='revive')clearKeys();
    resetAxes();
    if(next!=='play'&&next!=='menu')manualView=0;
    for(const [id,item] of keys)if(motion[item.action]||item.action.startsWith('strafe'))release(id);
@@ -356,6 +382,7 @@ function run(){
      // Wait for the opening fade and inventory restoration to finish.
      if(view&&classify()==='play'&&game.B[view.player+0x233]===1&&game.W[(m+312)>>2]===13){
        equipMap(game,view.player,entering.slot);
+       seedRevival(view,entering.previous);
        atEntrance(view);
        if(combat>=0)combatStart(view);
        entering=null;send('levelReady',devMaps[devMap]);
@@ -421,7 +448,7 @@ function launchLevel(index,transfer,test=-1,hd=true){
  switchFiles(source);send('combat',combat);
  game.restore(files.arrival);
  const slot=combat>=0&&combat<3?6:Math.min(index,partTwoStart-1);
- devMap=index;mode='loading';entering={ticks:0,slot};
+ devMap=index;mode='loading';entering={ticks:0,slot,previous:revivalPoint()?.slice()};
  beginStory(index,transfer);
  send('dev',devMaps[index]);
  if(index>=partTwoStart)mountArea(game,files,index-partTwoStart,transfer?.back);
