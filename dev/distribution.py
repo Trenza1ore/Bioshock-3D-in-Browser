@@ -1,15 +1,13 @@
 """Package the checked-in player and bundles without modifying dist."""
 import hashlib
 from pathlib import Path
-import re
+from version import resolve
 import subprocess
 import sys
 import zipfile
 
 root = Path(__file__).resolve().parents[1]
-version = (root / "VERSION").read_text().strip()
-if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
-    raise SystemExit("VERSION must contain a numeric major.minor.patch")
+version = resolve()
 out = root / "outputs"
 out.mkdir(exist_ok=True)
 name = "BioShock3D-" + version
