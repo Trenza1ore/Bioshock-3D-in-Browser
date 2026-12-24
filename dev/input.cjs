@@ -79,6 +79,29 @@ const phase=name=>waitFor(()=>body.dataset.mode===name,name);
 const touch=(id,x,y)=>({pointerId:id,clientX:x,clientY:y,pointerType:'touch',preventDefault(){}});
 async function check(){
  await phase('title');assert(get('loading').hidden);assert(frames.length);
+ const full=get('fullscreen'),root=dom.documentElement={};
+ const checkView=label=>assert.equal(full['aria-label'],label);
+ for(const prefix of ['', 'webkit']){
+   const request=prefix?'webkitRequestFullscreen':'requestFullscreen';
+   const exit=prefix?'webkitExitFullscreen':'exitFullscreen';
+   const set=el=>{dom[prefix?'webkitFullscreenElement':'fullscreenElement']=el;dom.events[prefix+'fullscreenchange']()};
+   root[request]=()=>set(root);dom[exit]=()=>set(null);
+   await full.onclick();checkView('Exit full screen');
+   await full.onclick();checkView('Full screen');
+   delete root[request];delete dom[exit];
+ }
+ await full.onclick();checkView('Full screen');assert.equal(get('toast').textContent,'This browser does not support fullscreen :-(');
+ get('toast').textContent='';
+ root.requestFullscreen=()=>Promise.reject(Error('Denied'));
+ await full.onclick();checkView('Full screen');
+ assert.equal(get('toast').textContent,'This browser does not support fullscreen :-(');
+ let immersive=true;
+ context.GameWindow={isFullscreen:()=>immersive,toggleFullscreen(){immersive=!immersive;dom.events.gamefullscreenchange()}};
+ dom.events.gamefullscreenchange();checkView('Exit full screen');
+ await full.onclick();checkView('Full screen');
+ await full.onclick();checkView('Exit full screen');
+ delete context.GameWindow;delete root.requestFullscreen;dom.events.fullscreenchange();
+ console.log('Fullscreen routing passed for browser, WebKit, denied viewer and APK.');
  const dialog=get('preferences'),walking=get('walkSpeed'),camera=get('lookSpeed'),rescue=get('autoRescue');
  const config=()=>JSON.parse(storage.get('rapture.controls.v1'));
  const set=(el,n)=>{el.value=String(n);el.oninput()};

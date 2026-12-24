@@ -370,15 +370,37 @@ byId('cancel').onclick=()=>promptBox.close();
 byId('reset').onclick=()=>{post('load','title');promptBox.close()};
 byId('retry').onclick=()=>location.reload();
 byId('sound').onclick=()=>{mute(!muted);unlock()};
-byId('fullscreen').onclick=async()=>{
+const fullButton=byId('fullscreen');
+function syncFullscreen(){
+ const active=window.GameWindow ? window.GameWindow.isFullscreen() :
+   !!(document.fullscreenElement||document.webkitFullscreenElement||document.webkitCurrentFullScreenElement);
+ fullButton.classList.toggle('on',active);
+ const label=active?'Exit full screen':'Full screen';
+ fullButton.setAttribute('aria-label',label);fullButton.title=label+' (F)';
+ return active;
+}
+function fullscreenUnavailable(){
+ notify('This browser does not support fullscreen :-(');
+}
+fullButton.onclick=async()=>{
+ const root=document.documentElement;
  try{
-   if(document.fullscreenElement)await document.exitFullscreen();
-   else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();
-   else if(document.documentElement.webkitRequestFullscreen)document.documentElement.webkitRequestFullscreen();
-   else throw Error();
- }catch{notify('Full screen is unavailable in this browser. Rotate the device for a wider view.')}
+   if(window.GameWindow){window.GameWindow.toggleFullscreen();return}
+   if(syncFullscreen()){
+     const exit=document.exitFullscreen||document.webkitExitFullscreen||document.webkitCancelFullScreen;
+     await exit.call(document);
+   }else{
+     const request=(document.fullscreenEnabled!==false&&root.requestFullscreen)||
+       (document.webkitFullscreenEnabled!==false&&(root.webkitRequestFullscreen||root.webkitRequestFullScreen));
+     if(!request){fullscreenUnavailable();return}
+     await request.call(root);
+   }
+ }catch{fullscreenUnavailable()}
 };
-document.addEventListener('fullscreenchange',()=>{byId('fullscreen').classList.toggle('on',!!document.fullscreenElement);resetInput()});
+for(const name of ['fullscreenchange','webkitfullscreenchange','gamefullscreenchange'])
+ document.addEventListener(name,()=>{syncFullscreen();resetInput()});
+for(const name of ['fullscreenerror','webkitfullscreenerror'])document.addEventListener(name,fullscreenUnavailable);
+syncFullscreen();
 window.addEventListener('resize',resetInput);
 let currentGoal=null,chapterFilms,ryanLines,entrance,linkedRun=false;
 const entranceKey='rapture.part2.entrance.v1';
