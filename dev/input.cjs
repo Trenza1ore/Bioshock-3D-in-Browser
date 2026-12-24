@@ -112,6 +112,8 @@ async function check(){
  assert.equal(rescue.checked,true);assert.equal(walking.value,'100');assert.equal(camera.value,'100');
  get('settingsDone').click();assert(!dialog.open);assert.deepEqual(outgoing.at(-1),['pause',false]);
  console.log('Settings pause, independent sliders, persistence, keyboard handling, defaults and resume passed.');
+ const aa=get('fxaa');
+ assert.equal(String(aa['aria-pressed']),'true');
  const start=frames.at(-1);
 
  const stick=get('stick'),fire=all.find(x=>x.dataset.key==='fire');
@@ -126,6 +128,16 @@ async function check(){
  stick.onpointermove(touch(1,75,6));assert.equal(moves().at(-1).join(','),'0,-1');
  fire.onpointerdown(touch(2,25,25));
  await waitFor(()=>frames.at(-1)!==start,'forward motion');
+ // Compare the same rendered frame without advancing the worker.
+ const [raw,filtered,mask]=vm.runInContext('[frame,rgba.slice(),scene]',context);
+ assert(filtered.some((pixel,i)=>pixel!==raw[i]),'AA did not affect the 3D scene');
+ assert(filtered.every((pixel,i)=>mask[i]||pixel===raw[i]),'AA changed an unmasked pixel');
+ aa.click();
+ assert.equal(storage.get('rapture.fxaa'),'0');
+ assert(vm.runInContext('rgba.every((c,i)=>c===frame[i])',context));
+ aa.click();
+ assert.equal(storage.get('rapture.fxaa'),'1');
+ assert.deepEqual(vm.runInContext('rgba',context),filtered);
  stick.onpointermove(touch(1,130,20));const [ux,uy]=moves().at(-1);
  assert(ux>.70&&uy<-.70&&Math.hypot(ux,uy)<=1.00001);
  screen.onpointerdown(touch(4,30,90));screen.onpointermove(touch(4,45,75));

@@ -311,6 +311,9 @@ function syncPause(){
 }
 window.addEventListener('blur',resetInput);document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseFilm();syncPause()});
 for(const dialog of [guide,promptBox,prefsDialog,picker,journal,chapterChoice,keypad])dialog.addEventListener('close',syncPause);
+const aa=byId('fxaa'),showAA=()=>{aa.style.opacity=smooth?'1':'.4';aa.setAttribute('aria-pressed',smooth)};
+showAA();
+aa.onclick=()=>{smooth=!smooth;showAA();try{localStorage.setItem('rapture.fxaa',smooth?'1':'0')}catch(e){}if(drawn)present()};
 byId('controls').onclick=()=>{guide.showModal();syncPause()};
 byId('guideDone').onclick=()=>guide.close();
 byId('titleReturn').onclick=()=>{

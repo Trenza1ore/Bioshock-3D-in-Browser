@@ -272,8 +272,12 @@ function classify(){
  return 'play';
 }
 function draw(){
- const pixels=game.screen().slice();if(journey?.boss?.shade)shadeEnd(pixels,journey.boss.shade);if(journey?.arena&&mode==='play')voltageFX(pixels,journey.boss,playerView());if(journey?.arena&&!journey.released&&mode==='play')openingFX(pixels,journey);
- postMessage({type:'frame',data:pixels,mode,arrow:mode==='play'&&journey?journey.arrow:null},[pixels.buffer]);
+ const pixels=game.screen().slice(),mask=new Uint8Array(pixels.length);
+ // Skip pixels overwritten by the HUD after the scene was drawn.
+ for(let i=0;i<pixels.length;i++)mask[i]=SCENE.c[i]===pixels[i]+1;
+ SCENE.c.fill(0);
+ if(journey?.boss?.shade)shadeEnd(pixels,journey.boss.shade);if(journey?.arena&&mode==='play')voltageFX(pixels,journey.boss,playerView());if(journey?.arena&&!journey.released&&mode==='play')openingFX(pixels,journey);
+ postMessage({type:'frame',data:pixels,mask,mode,arrow:mode==='play'&&journey?journey.arrow:null},[pixels.buffer,mask.buffer]);
 }
 function input(id,action,held){if(journey?.boss?.take)return;if(held&&mode==='play'&&journey?.arena&&!journey.released&&drainInput(action))return;
  if(!game||stopped||paused||entering)return;

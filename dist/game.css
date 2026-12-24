@@ -20,6 +20,7 @@ header{position:absolute;top:env(safe-area-inset-top);height:var(--shelf);left:m
 .brand svg{width:1.55em;height:1.25em;margin-top:-.13em}
 nav{gap:10px;color:var(--ivory)}
 nav button{height:44px;min-width:42px;font-size:16px;letter-spacing:.045em}
+#fxaa{font:18px Bebas,sans-serif;letter-spacing:.025em}
 nav button:hover{color:#fff;filter:drop-shadow(0 0 7px #ffd783)}
 nav button svg{width:25px;height:25px}
 nav button#controls svg{width:27px;height:27px}
