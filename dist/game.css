@@ -286,10 +286,6 @@ body.active #recover{display:flex}
  .brand svg{display:none}
  #preferences .guideActions button{letter-spacing:.06em}
 }
-@media (orientation:landscape) and (max-height:550px) and (max-width:900px){
- nav{align-self:flex-start;display:grid;grid-template-columns:repeat(2,42px);gap:1px 6px}
- #settings{margin-left:0}
-}
 @media (max-height:470px){
  #preferences{padding:15px 24px;max-height:94dvh}
  #settingsTitle{font-size:26px;margin-bottom:11px;padding-bottom:7px}
@@ -358,11 +354,11 @@ body:has(#devLoading:not([hidden])) :is(.under,.leftpad,.rightpad,.functionKeys,
  nav button{min-width:36px}
  #settings{margin-left:0}
 }
-@media (orientation:landscape) and (max-height:550px) and (max-width:900px){
- nav{grid-template-columns:repeat(3,40px);gap:0}
- #dev{grid-column:span 1}
+/* When the header shares the monitor's row, keep all six buttons in the side gutter. */
+@media (orientation:landscape) and (max-height:550px){
+ nav{align-self:flex-start;display:grid;grid-template-columns:repeat(3,40px);gap:0}
+ #settings{margin-left:0}
  #dev.testing b{font-size:14px;letter-spacing:.01em}
- #sound{grid-column:2}
 }
 @media (max-width:620px){
  #levelPicker{padding:18px}
