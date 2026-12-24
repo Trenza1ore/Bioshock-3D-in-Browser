@@ -5,8 +5,6 @@ Run `make apk` from the repository root with Python 3.10+, JDK 17, Android SDK P
 - `make apk-standard` packages the offline HTML unchanged for Android 8+ with a current WebView.
 - `make apk-compat` targets Android 5+ and rewrites scripts for Chromium 64, expands gzip bundles and adds an at() fallback. The OS minimum alone does not guarantee WebView compatibility.
 
-Both use `app.bs3d`, the same save storage and the version of the offline HTML. Install one at a time. Android upgrades require the same signing key and a non-decreasing version code (major × 10000 + minor × 100 + patch). Press Back to pause and twice to exit.
-
 ## Release signing
 
 Keep the original single-key keystore and a secure backup outside the checkout. The key and store must use the same password. As a repository administrator, run these commands locally with GitHub CLI authenticated, replacing the path. Enter the password at the hidden prompt.
