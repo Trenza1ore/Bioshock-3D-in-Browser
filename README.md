@@ -1,10 +1,12 @@
 # BioShock 3D in Browser
 
+![big-daddy-little-sister-animated-banner](https://github.com/user-attachments/assets/6b2e2b8f-7466-4a8d-9069-716b7f6448b6)
+
 Run Indiagames' 3D flip-phone adaptation of *BioShock* in a modern browser. A JavaScript ARM emulator and BREW compatibility layer run the Nokia 7705 executable (v1.5.2.1) with its original 320 × 240 renderer.
 
 **[Download the latest release](https://github.com/Trenza1ore/Bioshock-3D-in-Browser/releases/latest)** · [Controls and restoration notes](docs/Guide.md) · [Playthrough test checklist](docs/BioShock3D-Playthrough.md)
 
-Open the release HTML for offline play, or serve the extracted web ZIP over HTTP. Press **OK → New Game** for Part 1. Choose **Part 2** on the title screen to start in Fort Frolic. Each part has a separate save in your browser.
+Open the release HTML for offline play, or install the APK on Android devices. Press **OK → New Game** for Part 1. Choose **Part 2** on the title screen to start in Fort Frolic. Each part has a separate save in your browser.
 
 ## What’s restored
 
@@ -12,7 +14,7 @@ The [original mobile adaptation](https://bioshock.fandom.com/wiki/BioShock_3D_%2
 
 - **Part 1** includes seven maps with the downloadable data restored from the [preservation archive](https://archive.org/details/bioshock3d_mobile).
 - **Part 2** adapts ten prototype maps to our engine. Browser scripts link 43 objectives across 13 visits, with diary clues, keypads, checkpoints, a 3D waypoint arrow and both surviving illustrated endings.
-- **Fontaine** has a reconstructed boss fight with a hackable security bot. Select **Dev → Part 2 → 11** to play it directly.
+- **Fontaine** has a reconstructed boss fight (still WIP) with a hackable security bot. Select **Dev → Part 2 → 11** to play it directly.
 - **Remaining gaps** include the Proving Grounds escort. Continuous playtesting is ongoing.
 
 ## New features
@@ -22,6 +24,12 @@ The [original mobile adaptation](https://bioshock.fandom.com/wiki/BioShock_3D_%2
 - **Enhanced graphics** uses higher-detail models and textures from the OpenGL ES builds. Level geometry is unchanged. Toggle it in Settings and reload to switch modes.
 - Open **Dev** with **L** to jump to any of the 17 maps with gear from earlier levels.
 - Try six **Combat Test** encounters with all weapons and plasmids, including Bouncer and Rosie patrols with Little Sisters. These sessions leave your campaign save untouched.
+
+### Enhanced graphics
+
+https://github.com/user-attachments/assets/1f120edd-5a69-4289-be58-26f829074570
+
+Check [here](dev/compare_graphics/README.md) for scripts to generate these side-by-side comparison videos.
 
 ## Build and release
 
@@ -34,8 +42,6 @@ Use GNU Make, Python 3.12, Node.js 24 and GNU sha256sum. The runtime bundles are
 | `make apk` | Build both unsigned [Android APKs](android/README.md) |
 | `make release` | Build, run smoke and input tests, and verify checksums |
 | `make verify` | Also check all maps, both graphics modes in Combat Test, Part 2 objectives, hacking and tonic equipment |
-
-See [graphics comparisons](dev/compare_graphics/README.md) to generate side-by-side screenshots and videos.
 
 Local builds use the highest numeric `vX.Y.Z` tag reachable from HEAD, or `0.0.1` without tags. Override it with `make build VERSION=1.2.0`. [GitHub Actions](.github/workflows/build.yml) appends `-dev` on pushes to main and pull requests and runs tests without publishing.
 
