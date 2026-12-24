@@ -143,6 +143,7 @@ function handle({data:{type,data,mask,mode:state,arrow}}){
  else if(type==='sequence')sequence(data);
  else if(type==='checkpoint')storeEntrance(data);
  else if(type==='diary')readPage(data[0],data[1],data[2]);
+ else if(type==='combat'){activeFight=data;byId('retryFight').hidden=data<0}
  else if(type==='dev'){
    setDevSession(data);
  }else if(type==='levelReady'){
@@ -173,8 +174,9 @@ async function init(){
  worker=new Worker(url);worker.onmessage=handle;worker.onerror=e=>fail(e.message||'Could not start the game thread');
  const files=await game;clips=JSON.parse(new TextDecoder().decode(files['audio.json']));
  const extra=await prototype,transfer=[files.title.buffer];
+ byId('tabCombat').disabled=!extra?.combat0;
  if(extra){Object.assign(files,extra);readStory(files);transfer.push(extra['areas.bin'].buffer)}
  else{byId('tab2').disabled=true;byId('tab2').textContent='Part 2 unavailable'}
  readPlans(files);
- worker.postMessage({type:'init',files,save,preferences:{...controlPrefs}},transfer);
+ worker.postMessage({type:'init',files,save,enhanced:enhancedSwitch.checked,preferences:{...controlPrefs}},transfer);
 }

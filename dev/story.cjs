@@ -18,7 +18,13 @@ module.exports=({msg,key,tick,phase,stored,rescues})=>{
  let seed=123,info;
  Math.random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
  global.postMessage=(m,...args)=>{
-   if(m.type==='objective')info=m.data;
+   if(m.type==='objective'){
+     info=m.data;
+     if(info?.code==='11'&&!inspect().journey?.boss?.done){
+       assert.equal(info.title,'Fontaine');
+       assert(['','Drain ADAM'].includes(info.use));
+     }
+   }
    if(m.type==='checkpoint')entered.push(m.data);
    if(m.type==='sequence')films.push(m.data);
    if(m.type==='keypad')keypad=m.data;
@@ -40,6 +46,24 @@ module.exports=({msg,key,tick,phase,stored,rescues})=>{
      assert.equal(info.code+(journey.back?'+':''),name);
      console.log('Visit',name,info.title,visit.inventory.hp,'HP',visit.inventory.kits,'kits');
      goals+=journey.stages.length;
+     if(name==='11'&&scriptOnly){
+       // The original passage test went straight to the ending selector.
+       // Exercise the syringe and defeat transitions, simulating the lethal hit.
+       move(0,-1);tick(89,50);move(0,0);tick(3,50);
+       for(let j=0;j<7&&!journey.drain;j++)press('use');
+       assert(journey.drain,'syringe did not engage');
+       tick(90,50);
+       const boss=journey.boss;
+       assert(boss.active&&boss.escort?.actor);
+       const a=boss.actor,q=boss.message>>2,r=W[(a+104)>>2]>>2;
+       W.fill(0,q,q+48);
+       W.set([inspect().v.player,a,17,0,boss.message+48],q);
+       W.set([900,0,0,0,-65536,0,0,-65536,W[r],W[r+1],W[r+2]],q+12);
+       game.cpu.call(0x4722c,a,boss.message);
+       tick(2);assert(boss.done&&boss.take);
+       for(let n=0;n<210&&boss.take;n++)tick(1,55);
+       tick(3);assert(!boss.take&&info);
+     }
      let last,still=0,attack=false;
      for(let i=0;i<900&&inspect().devMap===devMap&&!films.includes('endings');i++){
        const {v,mode}=inspect(),curr=pos(),goal=journey.stages[journey.step];
@@ -95,9 +119,10 @@ module.exports=({msg,key,tick,phase,stored,rescues})=>{
    msg('level',16);
    while(inspect().entering)tick(1,60);
    tick(10);
-   for(const [x,y] of [[0,-1],[-1,0],[1,0]]){
+   // Cross the open floor in front of the injector. Its base blocks lateral travel.
+   for(const [x,y,steps] of [[0,-1,48],[-1,0,48],[1,0,98]]){
      move(x,y);
-     for(let t=0;t<98;t++){
+     for(let t=0;t<steps;t++){
        tick(1,60);
        if(x===1)assert(pos()[1]>=3,'fell through the arena at '+pos());
      }

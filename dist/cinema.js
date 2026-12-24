@@ -16,14 +16,6 @@ const endings={
      [2400,2900,1600,2000,1600,1300,1550,1250,1200,1200,1350,1850,1300,3800])
 };
 let autoExit=false,onFilmClose=null,reel=[],panel=0,filmTimer,running=false,finished=false,generation=0;
-function showEndings(active){
- byId('tabFilm').setAttribute('aria-pressed',String(active));
- byId('endings').hidden=!active;byId('levelOptions').hidden=active;
- if(active){
-   for(const tab of ['tab1','tab2'])byId(tab).setAttribute('aria-pressed','false');
-   for(const key of ['good','bad'])byId(key+'Thumb').src=stillURL(endings[key][0].name);
- }
-}
 function filmButtons(){
  byId('filmToggle').textContent=finished?'Replay':running?'Pause':'Play';
  byId('filmPrev').disabled=!panel;
@@ -72,7 +64,7 @@ function playReel(title,frames,auto=false,done=null){
 function toggleFilm(){
  if(running)pauseFilm();else showPanel(finished?0:panel,true);
 }
-byId('tabFilm').onclick=()=>showEndings(true);
+byId('finalChoice').addEventListener('close',()=>syncPause());
 byId('goodEnding').onclick=()=>playReel('Good ending',endings.good);
 byId('badEnding').onclick=()=>playReel('Bad ending',endings.bad);
 byId('filmToggle').onclick=byId('filmScreen').onclick=toggleFilm;

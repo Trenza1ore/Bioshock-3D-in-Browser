@@ -112,6 +112,10 @@ async function check(){
  assert.equal(rescue.checked,true);assert.equal(walking.value,'100');assert.equal(camera.value,'100');
  get('settingsDone').click();assert(!dialog.open);assert.deepEqual(outgoing.at(-1),['pause',false]);
  console.log('Settings pause, independent sliders, persistence, keyboard handling, defaults and resume passed.');
+ const enhanced=get('enhanced');
+ assert.equal(enhanced.checked,true);
+ enhanced.checked=false;enhanced.onchange();assert.equal(storage.get('rapture.enhanced'),'0');
+ enhanced.checked=true;enhanced.onchange();assert.equal(storage.get('rapture.enhanced'),'1');
  const aa=get('fxaa');
  assert.equal(String(aa['aria-pressed']),'true');
  const start=frames.at(-1);
@@ -175,7 +179,10 @@ async function check(){
  assert(get('levelPicker').open);assert.deepEqual(outgoing.at(-1),['pause',true]);
  // Replace film clock only. Exercise natural completion, seek and replay
  // while the original game remains paused under both dialogs.
- get('tabFilm').click();assert(!get('endings').hidden&&get('levelOptions').hidden);
+ get('tabCombat').click();assert(!get('combatPanel').hidden&&get('levelOptions').hidden);
+ for(let i=0;i<6;i++){get('fight'+i).click();assert(get('matchShot').src.startsWith('data:image/jpeg'))}
+ get('tab1').click();
+ vm.runInContext("sequence('endings')",context);
  const art=get('filmArt'),film=get('cinema'),before=outgoing.length;
  const timers=new Map(),oldTimeout=context.setTimeout,oldClear=context.clearTimeout;
  context.setTimeout=(f,d)=>{timers.set(f,d);return f};
@@ -200,7 +207,7 @@ async function check(){
    get('filmToggle').click();film.close();assert.equal(timers.size,0);
  }
  context.setTimeout=oldTimeout;context.clearTimeout=oldClear;
- assert.equal(outgoing.length,before);assert(get('levelPicker').open);get('tab1').click();
+ assert.equal(outgoing.length,before);get('finalChoice').close();assert(get('levelPicker').open);get('tab1').click();
  console.log('Passed both endings, all 26 panels, stepping, replay and return to the paused Dev menu.');
  for(const code of ['1A','1B','2A','2B','3A','3B','4'])get('stage'+code).click();
  assert.equal(get('launchLevel').textContent,'Start 4');
@@ -220,6 +227,19 @@ async function check(){
  get('dev').click();get('leaveTest').click();
  await waitFor(()=>get('devLabel').textContent==='Dev','resume campaign');
  assert.equal(body.dataset.mode,'play');assert(!storage.has('rapture.7705.save'));
+ get('dev').click();get('tabCombat').click();get('fight5').click();
+ get('matchHD').checked=true;get('launchLevel').click();
+ await waitFor(()=>get('devLoading').hidden,'Rapture’s Finest');
+ await phase('play');keystroke('KeyP');await phase('menu');
+ assert(!get('retryFight').hidden);get('retryFight').click();
+ await waitFor(()=>get('devLoading').hidden,'Combat restart');await phase('play');
+ get('dev').click();assert(!get('combatPanel').hidden);
+ get('matchHD').checked=false;get('launchLevel').click();
+ await waitFor(()=>get('devLoading').hidden,'Original graphics');await phase('play');
+ get('dev').click();get('leaveTest').click();
+ await waitFor(()=>get('devLabel').textContent==='Dev','Resume after combat');
+ assert(get('retryFight').hidden);
+ console.log('Combat Test: launch, pause, restart, graphics and return passed.');
  console.log('Passed 17 previews, keyboard and touch menu launch, part switching and return.');
  get('controls').onclick();assert(get('guide').open);
  get('titleReturn').onclick();assert(get('prompt').open);get('reset').onclick();await phase('title');

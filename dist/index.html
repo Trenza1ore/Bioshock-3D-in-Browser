@@ -121,6 +121,7 @@
 <div class="functionKeys">
  <button data-key="lsk" class="flat">LSK</button><button data-key="rsk" class="flat">RSK</button>
 </div>
+<button id="retryFight" class="flat" hidden>Restart fight</button>
 <button data-key="back" id="pause" class="flat" aria-label="Pause game" title="Pause / save (Esc)"><svg><use href="#pauseGlyph"/></svg><span>Pause</span></button>
 </main>
 <dialog id="levelPicker" aria-labelledby="levelTitle">
@@ -130,19 +131,26 @@
   <div class="partTabs" role="group" aria-label="Game">
    <button id="tab1" aria-controls="part1" aria-pressed="true">Part 1</button>
    <button id="tab2" aria-controls="part2" aria-pressed="false">Part 2</button>
-   <button id="tabFilm" aria-controls="endings" aria-pressed="false">Endings</button>
+   <button id="tabCombat" aria-controls="combatPanel" aria-pressed="false">Combat Test</button>
   </div>
  </div>
- <div id="endings" hidden>
-  <button class="reelCard" id="goodEnding">
-   <span class="filmCell"><img id="goodThumb" alt=""></span>
-   <span class="reelName"><svg><use href="#next"/></svg>Good ending <small>12 panels</small></span>
-  </button>
-  <button class="reelCard" id="badEnding">
-   <span class="filmCell"><img id="badThumb" alt=""></span>
-   <span class="reelName"><svg><use href="#next"/></svg>Bad ending <small>14 panels</small></span>
-  </button>
-  <p>Original Part 2 artwork · Reconstructed playback</p>
+ <div id="combatPanel" hidden>
+  <div class="encounters">
+   <div class="matchList" role="group" aria-label="Encounter">
+    <button id="fight0" aria-pressed="false"><small>01</small>Splicer Ambush</button>
+    <button id="fight1" aria-pressed="false"><small>02</small>Medical Emergency</button>
+    <button id="fight2" aria-pressed="false"><small>03</small>Big Daddy · Bouncer</button>
+    <button id="fight3" aria-pressed="false"><small>04</small>Big Daddy · Rosie</button>
+    <button id="fight4" aria-pressed="false"><small>05</small>Security Lockdown</button>
+    <button id="fight5" aria-pressed="false"><small>06</small>Rapture’s Finest</button>
+   </div>
+   <figure class="matchView">
+    <img id="matchShot" alt="In-game encounter preview">
+    <figcaption aria-live="polite"><strong id="matchMap"></strong><span id="lineup"></span></figcaption>
+   </figure>
+  </div>
+  <label class="matchHD">Enhanced graphics <input type="checkbox" role="switch" id="matchHD"></label>
+  <p>All weapons and plasmids · Full supplies · Temporary run</p>
  </div>
  <div id="levelOptions">
  <div class="levelLayout">
@@ -177,8 +185,11 @@
  </div>
  <p class="kit">$500 <span>·</span> 7 kits <span>·</span> 7 hypos <span>·</span> 5 Auto-Hacks</p>
  <p id="devNote">Your game stays paused. Test saves are temporary.</p>
- <div class="guideActions"><button class="flat" id="leaveTest" hidden>Resume game</button><button class="plaque" id="launchLevel">Start 1A</button></div>
  </div>
+ <div class="guideActions"><button class="flat" id="leaveTest" hidden>Resume game</button><button class="plaque" id="launchLevel">Start 1A</button></div>
+</dialog>
+<dialog id="finalChoice"><form method="dialog"><button class="close" aria-label="Close">×</button></form>
+ <h1>Return to Rapture</h1><div class="guideActions"><button id="goodEnding" class="flat">Good ending</button><button id="badEnding" class="flat">Bad ending</button></div>
 </dialog>
 <dialog id="keypad" aria-labelledby="keypadName">
  <form method="dialog"><button class="close" aria-label="Close keypad"><svg><use href="#close"/></svg></button></form>
@@ -241,6 +252,8 @@
  </div>
  </div>
  <div class="rescueOptions">
+  <label for="enhanced">Enhanced graphics<input id="enhanced" type="checkbox" role="switch" aria-describedby="enhancedHint" checked></label>
+  <p id="enhancedHint">Sharper characters, weapons and props. Changes apply after reloading the game.</p>
   <label for="autoRescue">Auto rescue<input id="autoRescue" type="checkbox" role="switch" aria-describedby="rescueHint" checked></label>
   <p id="rescueHint">Return to safety after 2 seconds without solid ground.</p>
   <button id="recover" class="flat" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4.5"/><path d="m5 5 3.8 3.8m6.4 6.4L19 19M5 19l3.8-3.8m6.4-6.4L19 5" stroke-width="3"/></svg>Return to solid ground</button>

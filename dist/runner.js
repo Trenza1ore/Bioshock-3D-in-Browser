@@ -276,6 +276,7 @@ function draw(){
  // Skip pixels overwritten by the HUD after the scene was drawn.
  for(let i=0;i<pixels.length;i++)mask[i]=SCENE.c[i]===pixels[i]+1;
  SCENE.c.fill(0);
+ if(journey?.sentries&&mode==="play")for(const s of journey.sentries)voltageFX(pixels,s,playerView());
  if(journey?.boss?.shade)shadeEnd(pixels,journey.boss.shade);if(journey?.arena&&mode==='play')voltageFX(pixels,journey.boss,playerView());if(journey?.arena&&!journey.released&&mode==='play')openingFX(pixels,journey);
  postMessage({type:'frame',data:pixels,mask,mode,arrow:mode==='play'&&journey?journey.arrow:null},[pixels.buffer,mask.buffer]);
 }
@@ -342,7 +343,7 @@ function run(){
    }
    const tileKey=pipeKey();
    if(tileKey)game.key(tileKey,true);
-   sample=null;game.tick(dt);restoreGrip();restoreArm(journey?.boss);
+   if(!journey?.arena)selectDaddy();sample=null;game.tick(dt);restoreGrip();restoreArm(journey?.boss);
    if(tileKey)game.key(tileKey,false);
    if(exiting){if(campaign)resumeCampaign();else load('title');return}
    for(const [id,key] of keys){
@@ -356,13 +357,15 @@ function run(){
      if(view&&classify()==='play'&&game.B[view.player+0x233]===1&&game.W[(m+312)>>2]===13){
        equipMap(game,view.player,entering.slot);
        atEntrance(view);
+       if(combat>=0)combatStart(view);
        entering=null;send('levelReady',devMaps[devMap]);
      }
    }
    if(!entering){
      updateMode();if(journey?.arena)supportArena();trackGround(start);
+     if(journey?.sentries&&canWalk(playerView()))for(const s of journey.sentries){s.clock+=dt;escortTick(s,playerView(),dt)}
      if(journey?.arena)fontaineTick(playerView(),dt);if(journey&&!journey.boss?.take)updateObjective();
-     if(campaign&&devMap<partTwoStart&&mode==='play'){
+     if(combat<0&&campaign&&devMap<partTwoStart&&mode==='play'){
        const map=game.W[(game.W[0x225900>>2]+264)>>2];
        if(map!==devMap&&map>=0&&map<partTwoStart){devMap=map;send('dev',devMaps[map])}
      }
@@ -399,17 +402,35 @@ function switchFiles(directory){
  for(const name of Object.keys(files))delete files[name];
  Object.assign(files,directory);
 }
-function launchLevel(index,transfer){
+let combat=-1,standard,enhanced,hdActive;
+function installEncounter(pack,k){
+ const old=files[pack],data=files['combat'+combat],w=game.W;
+ const out=new Uint8Array(old.length+8+data.length);
+ out.set(old);out.set(old.subarray(w[k+3],w[k+3]+8),old.length);
+ new DataView(out.buffer).setUint32(old.length+2,data.length,true);
+ out.set(data,old.length+8);files[pack]=out;
+ w[k+1]=data.length;w[k+3]=old.length;
+}
+function launchLevel(index,transfer,test=-1,hd=true){
  if(!game||!Number.isInteger(index)||index<0||index>=devMaps.length)return;
  clearKeys();
  if(!campaign)campaign={state:game.snapshot(),directory:{...files},mode,manualView,area,trail:trail.slice(),landingChecks};
- clearSession();switchFiles(baseFiles);
+ clearSession();combat=test;
+ const source=combat<0?baseFiles:hd?enhanced:standard;
+ hdActive=source.arrival===enhanced.arrival;
+ switchFiles(source);send('combat',combat);
  game.restore(files.arrival);
- const slot=Math.min(index,partTwoStart-1);
+ const slot=combat>=0&&combat<3?6:Math.min(index,partTwoStart-1);
  devMap=index;mode='loading';entering={ticks:0,slot};
  beginStory(index,transfer);
  send('dev',devMaps[index]);
  if(index>=partTwoStart)mountArea(game,files,index-partTwoStart,transfer?.back);
+ if(combat>=0){
+   if(combat<3)mountArea(game,files,0);
+   else if(combat===3)installEncounter('bio6.dat',2719932>>2);
+   else {journey.stages=[];journey.released=true}
+ }
+ if(!journey?.arena)selectDaddy();
  enterMap(game,slot);
  last=performance.now();
  if(!paused)interval=setTimeout(run,1);
@@ -420,6 +441,7 @@ function resumeCampaign(){
  game.restore(campaign.state);
  ({mode,manualView,area,landingChecks}=campaign);
  trail.push(...campaign.trail);
+ combat=-1;hdActive=baseFiles.arrival===enhanced.arrival;send('combat',-1);
  entering=campaign=devMap=null;
  journey=null;send('objective',null);send('dev',null);presentSession();
 }
@@ -430,10 +452,63 @@ function fail(e){
  }
  stopped=true;clearTimeout(interval);send('error',String(e));console.error(e)
 }
+// Append enhanced entries without moving any original bytes. The title and
+// arrival snapshots contain the guest's cached file offsets and lengths.
+let daddySlots=[];
+function selectDaddy(){
+ if(!hdActive||!daddySlots.length)return;
+ const w=game.W,m=w[0x225900>>2];
+ if(!m)return;
+ // In the main campaign, the manager changes maps before devMap is updated.
+ const index=devMap>=7?devMap:w[(m+264)>>2];
+ const rosie=[4,5,9,12].includes(index);
+ for(const [k,bouncer,variant] of daddySlots){
+   const [length,offset]=rosie?variant:bouncer;
+   if(w[k+3]!==offset){w[k+1]=length;w[k+3]=offset}
+ }
+}
+function enhancedFiles(files){
+ if(!files['enhanced.bin'])return;
+ const rows=JSON.parse(new TextDecoder().decode(files['enhanced.json']));
+ const bytes=files['enhanced.bin'];
+ for(const i of new Set(rows.map(r=>r[0]))){
+   const name='bio'+i+'.dat',original=files[name];
+   const group=rows.filter(r=>r[0]===i);
+   const pack=new Uint8Array(original.length+group.reduce((n,r)=>n+r[5]+8,0));
+   pack.set(original);
+   let pos=original.length;
+   for(const [,addr,size,off,src,len,kind,key] of group){
+     pack.set(bytes.subarray(src,src+8+len),pos);
+     if(kind==='rosie'){
+       // The Nokia helmet already has painted lights. Reuse Rosie's
+       // zero-area mask for the low-detail pack only. Leave the draw
+       // slot available for Fontaine's private restraint replacement.
+       if(key==='bigdaddy_bouncer_mask.m3d'){
+         if(size!==len)throw Error('Unexpected Bouncer mask size');
+         standard[name]=original.slice();
+         standard[name].set(bytes.subarray(src+8,src+8+len),off+8);
+       }
+       const v=new DataView(files.arrival.buffer,files.arrival.byteOffset);
+       const p=v.getUint32(0,true)+8+addr;
+       daddySlots.push([addr>>2,[v.getUint32(p+4,true),v.getUint32(p+12,true)],[len,pos]]);
+     }else for(const snap of [files.title,files.arrival]){
+       const v=new DataView(snap.buffer,snap.byteOffset,snap.length);
+       const p=v.getUint32(0,true)+8+addr;
+       if(v.getUint32(p+4,true)!==size||v.getUint32(p+12,true)!==off)throw Error('Invalid graphics entry: '+key);
+       v.setUint32(p+4,len,true);v.setUint32(p+12,pos,true);
+     }
+     pos+=8+len;
+   }
+   files[name]=pack;
+ }
+}
 self.onmessage=({data:m})=>{
  try{
    if(m.type==='init'){
      setPreferences(m.preferences);
+     standard={...m.files};enhanced={...standard,title:standard.title.slice(),arrival:standard.arrival.slice()};
+     enhancedFiles(enhanced);hdActive=m.enhanced!==false;
+     Object.assign(m.files,hdActive?enhanced:standard);
      saved=m.save;files=m.files;baseFiles={...files};
      game=machine(files['bio3d.mod'],files,{
        movement,floorProbe,partTwo:()=>!!journey,
@@ -443,7 +518,8 @@ self.onmessage=({data:m})=>{
        sound:(...args)=>send('sound',args),exit:()=>{exiting=true}
      });
      load('title');
-   }else if(m.type==='level')launchLevel(m.data);
+   }else if(m.type==='combat')launchLevel([1,3,3,4,16,16][m.data.index],null,m.data.index,m.data.hd);
+   else if(m.type==='level')launchLevel(m.data);
    else if(m.type==='chapter')startChapter(m.data);
    else if(m.type==='digits')enterDigits(m.data);
    else if(m.type==='resumeCampaign')resumeCampaign();

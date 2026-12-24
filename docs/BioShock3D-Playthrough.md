@@ -20,9 +20,9 @@ Use a fresh campaign with normal inventory. Leave the Dev menu closed throughout
 
 The title screen starts an independent run in Fort Frolic. Checkpoints save the current area entrance and supplies. Keep the continuous Part 1 run separate until there is a tested story handoff.
 
-- [x] **Automated route** — Drive the worker through 43 objectives, all ten areas and the three returns using ordinary movement and button messages. Test both wrong and correct keypad entries. Reach the ending selector at Fontaine’s injector. This checks a seeded route at default speed.
+- [x] **Scripted route** — Check 43 objectives across all 13 visits, including wrong and correct keypad entries. The test places the player at objectives and simulates a lethal hit during the Fontaine fight.
 - [x] **Return visits** — Verify the three alternate entrances after a checkpoint reload, including ammunition and hypos. Confirm that Dev jumps leave the Part 2 bookmark and Part 1 save alone.
-- [x] **Fontaine** — Climb the injector steps and strafe across the failure area without a rescue. Confirm that the two ending reels remain accessible independently.
+- [x] **Fontaine** — Climb the injector steps, drain Fontaine and verify the defeat scene returns control before selecting an ending. Separately strafe across the open arena floor without a rescue.
 - [x] **5A hacking regression** — Start at the Dev entrance and walk to Circus of Values. Solve one seeded puzzle with taps alone, joystick and buttons alone, and both methods together. Verify cursor position and normal flow speed after each action.
 - [ ] **Handheld browser** — Check the objective text and arrow on a small screen in both orientations. Play the recap and safehouse, read Ryan’s transcript, operate both keypads, refresh the page, resume a return trip and try the ending selector.
 - [ ] **Fort Frolic** — Check radio ordering and enemy triggers, including optional rooms. Compare the photo interactions against the prototype scripts and document missing actors.
@@ -30,7 +30,7 @@ The title screen starts an independent run in Fort Frolic. Checkpoints save the 
 - [ ] **Central Control** — Test crouching and standing by touch. Verify the override, escape and interruption of the safehouse scene.
 - [ ] **Olympus Heights** — Check Code Yellow, both dose locations and the penthouse door. Probe for incomplete effects and spawning during a return trip.
 - [ ] **Point Prometheus** — Check splicer timing, security bot, upper level, all disguise tasks and the exit. The disguise currently records progress only.
-- [ ] **Proving Grounds and Fontaine** — Explore the side routes and boundaries, including the lower aisles and ramps at different speeds. The escort, combat waves, boss and automatic choice of ending remain missing.
+- [ ] **Proving Grounds and Fontaine** — Explore the lower aisles and ramps at different speeds. Fight Fontaine with and without hacking the security bot. The Proving Grounds escort and combat waves remain missing.
 - [ ] **Continuous campaign** — Compare the final Part 1 save with required Part 2 equipment. Test a future handoff and replay after deaths with unseeded enemy behavior. Record unfinished content separately from emulator defects.
 
 ## Checks to repeat along the route

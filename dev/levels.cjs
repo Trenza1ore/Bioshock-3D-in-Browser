@@ -55,6 +55,22 @@ module.exports=({msg,tap,tick,phase,pixels,stored,rescues})=>{
    assert(Math.hypot(start[0]-spawns[i][0],start[2]-spawns[i][1])<3,'unexpected spawn '+code);
    assert.equal(u16(p+332),100,'damage during load on '+code);
    inventory(p,i);distinct.add(pixels());
+   if(i===16){
+     // The syringe locks the weapon selector until Fontaine is released.
+     const boss=vm.runInThisContext('()=>journey.boss');
+     msg('move',[0,-1]);tick(89,50);msg('move',[0,0]);tick(3,50);
+     for(let j=0;j<7;j++){
+       msg('key',['use','use',true]);msg('key',['use','use',false]);
+     }
+     tick(90,50);
+     assert(boss().active&&boss().escort?.actor,'Fontaine and drone must be active');
+     tap('weapon',24);assert.equal(u32(p+540),1);
+     const gun=u32(p+508),rounds=u16(gun+104);
+     tap('fire',10);assert(u16(gun+104)<rounds,'pistol after syringe');
+     assert.equal(stored(),originalSave,'dev save leaked into campaign');
+     console.log('Fontaine released. Drone and pistol passed.');
+     continue;
+   }
    msg('move',[0,-1]);tick(12,60);msg('move',[0,0]);tick(3);
    const end=camera();
    assert(Math.hypot(end[0]-start[0],end[2]-start[2])>12,'blocked on '+code);
@@ -72,14 +88,6 @@ module.exports=({msg,tap,tick,phase,pixels,stored,rescues})=>{
    if(i){
      tap('plasmid',24);const eve=u16(p+334);tap('fire',14);
      assert(u16(p+334)<eve,'Electro Bolt on '+code);
-   }
-   if(i===16){
-     for(const j of [1,2,0]){tap('plasmid',30);assert.equal(u32(p+544),j)}
-     for(const j of [1,2,3,4,0]){tap('weapon',30);assert.equal(u32(p+540),j)}
-     tap('back',8);assert.equal(phase(),'menu');
-     for(let k=0;k<5;k++)tap('down',5);
-     tap('ok',65);
-     assert.equal(files['savedata.dat']?.length,105000);
    }
    assert.equal(stored(),originalSave,'dev save leaked into campaign');
    console.log(code,'ready in',frames,'ticks. Inventory, movement, look, ammunition and EVE passed.');
