@@ -10,7 +10,7 @@ variant, source = sys.argv[1:]
 assert variant in ('standard', 'compat')
 source = Path(source).resolve()
 version = source.stem.removeprefix('BioShock3D-')
-major, minor, patch = map(int, version.split('.'))
+major, minor, patch = map(int, version.removesuffix('-dev').split('.'))
 code = major * 10000 + minor * 100 + patch
 if max(minor, patch) > 99 or not 0 < code <= 2100000000:
     sys.exit('Invalid Android version code (minor and patch must be below 100)')

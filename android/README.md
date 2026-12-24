@@ -5,7 +5,7 @@ Run `make apk` from the repository root with Python 3.10+, JDK 17, Android SDK P
 - `make apk-standard` packages the offline HTML unchanged for Android 8+ with a current WebView.
 - `make apk-compat` targets Android 5+ and rewrites scripts for Chromium 64, expands gzip bundles and adds an at() fallback. The OS minimum alone does not guarantee WebView compatibility.
 
-Both use `app.bs3d`, the same save storage and the repository VERSION. Install one at a time. Android upgrades require the same signing key and a non-decreasing version code (major × 10000 + minor × 100 + patch). Press Back to pause and twice to exit.
+Both use `app.bs3d`, the same save storage and the version of the offline HTML. Install one at a time. Android upgrades require the same signing key and a non-decreasing version code (major × 10000 + minor × 100 + patch). Press Back to pause and twice to exit.
 
 ## Release signing
 
@@ -16,6 +16,6 @@ base64 < /path/to/bs3d.keystore | tr -d '\n' | gh secret set ANDROID_KEYSTORE_BA
 gh secret set ANDROID_KEYSTORE_PASSWORD
 ```
 
-Push and pull request builds do not use these secrets. Publishing a matching GitHub Release signs and verifies both APKs and includes them in SHA256SUMS. Missing both secrets skips Android publication. Partial or invalid configuration fails signing.
+Push and pull request builds do not use these secrets. Publishing a GitHub Release tagged `vX.Y.Z` signs and verifies both APKs and includes them in SHA256SUMS. Missing both secrets skips Android publication. Partial or invalid configuration fails signing.
 
 For local signing after `make apk`, supply the same two environment variables to `bash android/sign.sh`. Install a signed file from outputs with `adb install -r`.

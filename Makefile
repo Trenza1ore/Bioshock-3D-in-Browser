@@ -1,6 +1,9 @@
 PYTHON ?= python3
 NODE ?= node
-VERSION := $(strip $(file <VERSION))
+ifndef VERSION
+VERSION := $(shell $(PYTHON) dev/version.py)
+endif
+export VERSION
 NAME := BioShock3D-$(VERSION)
 HTML := outputs/$(NAME).html
 PORT ?= 8000
