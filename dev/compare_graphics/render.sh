@@ -24,7 +24,7 @@ render(){
  raw="-f rawvideo -pixel_format rgb565le -video_size 320x240 -framerate 24"
  ffmpeg -v error -y -filter_complex_threads 2 $raw -i ${id}0.rgb $raw -i ${id}1.rgb -filter_complex "$graph,split[v][i];[i]select=eq(n\\,$frame)[pic]" -map '[v]' -pix_fmt yuv420p -c:v libx264 -threads 3 -preset veryfast -crf 16 -movflags +faststart "$out"/$id.mp4 -map '[pic]' -frames:v 1 -threads 1 "$out"/$id.png
 }
-render Bouncer 'Medical Pavilion    /    Bouncer' 'Bouncer   ·   200 triangles' 'Bouncer   ·   724 triangles' 130
+render Bouncer 'Medical Pavilion    /    Bouncer and Little Sister' 'Bouncer   ·   200 triangles' 'Bouncer   ·   724 triangles' 48
 render Weapons 'Medical Pavilion    /    Weapon selection' 'Weapon texture   ·   64 × 64' 'Weapon texture   ·   256 × 256' 63
 render Ambush 'Kashmir Restaurant    /    Splicer Ambush' 'Original models' 'Enhanced models' 84
 render Teddy-Bear 'Welcome to Rapture    /    Teddy bear' '68 triangles' '218 triangles' 131
@@ -32,5 +32,5 @@ render Rosie-Front 'Neptune’s Bounty    /    Rosie' 'Shared Big Daddy model' '
 render Security-Bot 'Fontaine’s arena    /    Security bot' '111 triangles' '141 triangles' 114
 render Turret 'Fontaine’s arena    /    Turret' 'Texture   ·   64 × 64' 'Texture   ·   128 × 128' 60
 cd "$out"
-ffmpeg -loglevel error -y -ss 1 -t 3 -i Bouncer.mp4 -i Rosie-Front.mp4 -ss 1.7 -t 3 -i Weapons.mp4 -ss 0.5 -t 3 -i Ambush.mp4 -ss 1 -t 4 -i Teddy-Bear.mp4 -ss 0.8 -t 3.5 -i Turret.mp4 -ss 1 -t 4.5 -i Security-Bot.mp4 -filter_complex '[0:v][1:v][2:v][3:v][4:v][5:v][6:v]concat=n=7:v=1:a=0,scale=1280:576:flags=lanczos,fps=24' -c:v libx264 -threads 4 -crf 21 -preset fast -movflags +faststart Graphics-Comparison.mp4
+ffmpeg -loglevel error -y -i Bouncer.mp4 -i Rosie-Front.mp4 -ss 1.7 -t 3 -i Weapons.mp4 -ss 0.5 -t 3 -i Ambush.mp4 -ss 1 -t 4 -i Teddy-Bear.mp4 -ss 0.8 -t 3.5 -i Turret.mp4 -ss 1 -t 4.5 -i Security-Bot.mp4 -filter_complex '[0:v][1:v][2:v][3:v][4:v][5:v][6:v]concat=n=7:v=1:a=0,scale=1280:576:flags=lanczos,fps=24' -c:v libx264 -threads 4 -crf 21 -preset fast -movflags +faststart Graphics-Comparison.mp4
 for f in Bouncer.mp4 Rosie-Front.mp4 Weapons.mp4 Ambush.mp4 Teddy-Bear.mp4 Turret.mp4 Security-Bot.mp4 Graphics-Comparison.mp4;do echo "$f";ffprobe -v error -show_entries stream=width,height,duration,nb_frames -of csv=p=0 "$f";ffmpeg -v error -xerror -i "$f" -f null -;done

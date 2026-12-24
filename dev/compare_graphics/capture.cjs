@@ -53,11 +53,13 @@ if(shot==='Security-Bot'){
  for(let j=0;j<7&&!env().journey.drain;j++){key('use',true);key('use',false)}
  for(let n=0;n<110&&!env().journey.boss.active;n++)tick(1,50);
 }
+// Let the Sister reach the corpse, then frame the whole patrol stop.
+if(shot==='Bouncer')tick(174,75);
 tick(shot==='Teddy-Bear'?210:shot==='Ambush'||shot==='Security-Bot'?0:25,50);
 // Hold fire during the two security close-ups.
 const {journey,game:g}=env();
 let target;
-if(shot==='Bouncer'||shot==='Rosie-Front'){
+if(shot==='Rosie-Front'){
  const w=g.W;
  for(let k=w.indexOf(0x12bf8,0x290000>>2);k>=0;k=w.indexOf(0x12bf8,k+1)){
    if(/^bigdaddy.*_1$/i.test(g.str(k*4+8))){target=w[k+26]>>2;break}
@@ -74,7 +76,7 @@ for(let i=0;i<144;i++){
  const u=(1-Math.cos(i*Math.PI/143))/2;
  switch(shot){
  case 'Rosie-Front':follow(-155-21*u,48-12*u);break;
- case 'Bouncer':follow(-51-18*u,50-10*u);break;
+ case 'Bouncer':orbit(-101,222,-43.5,178+17*u,49-5*u,-6,6);break;
  case 'Weapons':
    if([2,41,80,119].includes(i))key('weapon',true);
    if([3,42,81,120].includes(i))key('weapon',false);
