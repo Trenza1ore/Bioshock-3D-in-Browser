@@ -28,10 +28,11 @@ Use GNU Make, Python 3.12, Node.js 24 and GNU sha256sum. The runtime bundles are
 | --- | --- |
 | `make serve` | Serve the game at http://127.0.0.1:8000 |
 | `make build` | Generate offline HTML, web ZIP and SHA256SUMS in `outputs/` |
+| `make apk` | Build both unsigned [Android APKs](android/README.md) |
 | `make release` | Build, run smoke and input tests, and verify checksums |
 | `make verify` | Also check every map, Part 2 objectives, hacking and tonic equipment |
 
-[GitHub Actions](.github/workflows/build.yml) runs automated tests on pushes to main and pull requests. To release, commit the new VERSION and publish a GitHub Release tagged with the matching version (for example, v1.0.1). The release workflow tests the build and attaches the HTML, web ZIP and checksums.
+[GitHub Actions](.github/workflows/build.yml) runs automated tests on pushes to main and pull requests. To release, commit the new VERSION and publish a GitHub Release tagged with the matching version (for example, v1.0.1). The release workflow tests the build and attaches the HTML, web ZIP and checksums. Signed APKs are included when [Android signing](android/README.md) is configured.
 
 ## Credits
 
