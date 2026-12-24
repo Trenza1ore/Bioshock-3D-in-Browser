@@ -209,7 +209,8 @@ function machine(rom,files,io={}){
    }else if(type==='FILE'){
      const {file,pos}=obj,buf=files[file];
      switch(name){
-       case 'Read':{let n=Math.max(0,Math.min(c,buf.length-pos));B.set(buf.subarray(pos,pos+n),b);obj.pos+=n;return n}
+       case 'Read':{
+         let n=Math.max(0,Math.min(c,buf.length-pos));B.set(buf.subarray(pos,pos+n),b);obj.pos+=n;return n}
        case 'Write':{
          if(pos+c>buf.length){files[file]=new Uint8Array(pos+c);files[file].set(buf)}
          files[file].set(B.subarray(b,b+c),pos);obj.pos+=c;obj.dirty=true;return c;

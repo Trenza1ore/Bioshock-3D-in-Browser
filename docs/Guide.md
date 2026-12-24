@@ -26,9 +26,9 @@ Choose **Part 2** on the title screen. Watch or skip the recap to enter Fort Fro
 | Hephaestus | Heat Loss Monitoring, diary, workshop keypad, EMP, core, return to the mag-locks | Use advances the EMP and lever tasks. Some unimplemented story gates start unlocked. |
 | Central Control | Duct, Ryan, the override, safehouse | The speech comes from the radio table. The handset does not stage the x86 cutscene. |
 | Olympus Heights | Suchong, Lot 192, Paparazzi diary, penthouse keypad, return to the first area | The remedy restores health. The Code Yellow effects are incomplete. |
-| Point Prometheus | Corpse, pheromone, suit, voice and exit | The items are mission steps. The character does not transform into a playable Big Daddy. |
+| Point Prometheus | Suit Control System (corpse), pheromone (Little Wonders), suit, voice and exit | The items are mission steps. The character does not transform into a playable Big Daddy. |
 | Proving Grounds | Atrium to lift | The supplied level has doors. No functioning escort or combat waves were present. |
-| Fontaine | Arena, injector steps and ending selector | The supplied level lacks a boss encounter and outcome trigger. Use at the injector opens the two surviving endings. |
+| Fontaine | Arena, injector steps and ending selector | Drain Fontaine with the syringe to start the reconstructed fight. A 450 HP security bot attacks in bursts. Stun it with Electro Bolt and press Use nearby to hack it into an ally. After defeating Fontaine, use the injector to choose an ending. |
 
 Health and supplies carry across maps. To keep a long run playable, the browser provides at least three first aid kits on entry to chapters 6, 7 and 9. Tenenbaum’s safehouse replenishes health and seven kits. These are restoration choices. On the last map the engine sometimes misses a large floor face, particularly when strafing. The browser checks the exported triangles at the current horizontal position to recover a missed surface while preserving lower aisles and steps.
 
@@ -44,7 +44,13 @@ The prototype includes 42 Gatherer’s Garden entries. The handset supports a di
 
 ## Dev menu
 
-**Dev → Endings** opens the two alternate illustrated endings from the Part 2 DAT. Tap the picture or press Space to pause and resume. Use the arrows to move one panel at a time. Close the film to return to Dev. Neither choice changes your game. The two sequences use the 13 original PNG sheets, with the same 240 × 125 cell layout as the surviving cutscene scripts. The playback order and timing were reconstructed. No matching narration or ending timeline was found. Use `python3 dev/endings.py /path/to/bioshock3d_mobile.zip` to extract the sheets again.
+For side-by-side PNG and MP4 comparisons, see [the capture scripts](../dev/compare_graphics/README.md).
+
+**Dev → Combat Test** lets you start six temporary fights with all weapons, plasmids and full supplies. Choose Enhanced graphics before starting or restarting to compare models. Pause to restart the fight, or open Dev to leave. For the full Fontaine fight, choose **Dev → Part 2 → 11** and drain him with the syringe.
+
+In Medical Pavilion and Neptune’s Bounty, follow the Little Sister and her protector. The pair pauses at a corpse to gather ADAM. Attack the protector to start the fight.
+
+The campaign ending selector opens the two alternate illustrated endings from the Part 2 DAT. Tap the picture or press Space to pause and resume. Use the arrows to move one panel at a time. Close the film to return to the ending selector. Neither choice changes your game. The two sequences use the 13 original PNG sheets, with the same 240 × 125 cell layout as the surviving cutscene scripts. The playback order and timing were reconstructed. No matching narration or ending timeline was found. Use `python3 dev/endings.py /path/to/bioshock3d_mobile.zip` to extract the sheets again.
 
 Tap **Dev** or press **L** from the title or during play. Choose a part, select a numbered area and tap **Start**. The header shows the active test. Open Dev again to restart, switch areas or return to exactly where you left the campaign. A test runs in memory and is discarded on a switch, return or page reload. Use the normal Save command before closing the browser if you want to keep campaign progress.
 
@@ -111,6 +117,8 @@ python3 dev/offline.py Bioshock3D.html
 python3 dev/items.py
 TONIC=1 COMPASS=1 node dev/smoke.cjs
 LEVELS=1 node dev/smoke.cjs
+COMBAT=enhanced node dev/smoke.cjs
+COMBAT=original node dev/smoke.cjs
 LEVELS=1 node dev/smoke.cjs Bioshock3D.html
 PASSAGES=1 node dev/smoke.cjs
 PART2=1 node dev/smoke.cjs Bioshock3D.html
@@ -126,7 +134,7 @@ THEATER=1 node dev/smoke.cjs
 MOTION=1 ROUTE=1 LONG=1 node --disallow-code-generation-from-strings dev/smoke.cjs
 ```
 
-The fast Part 2 check places the player at each target to test story logic. The full replay uses the compass, stick, look, crouch, attack, first aid, Use and keypad messages. It follows one seeded route from Fort Frolic to the ending selector. The worker tests check events. The input tests check dialogue, keyboard and touch handling with a simulated DOM. Visual checks on a phone remain on the playthrough checklist.
+The fast Part 2 check places the player at story targets and simulates a lethal hit after the syringe sequence. It verifies the transition back to play and the ending selector. The separate movement replay uses normal controls and does not automate the reconstructed boss fight. The worker tests check events. The input tests check dialogue, keyboard and touch handling with a simulated DOM. Visual checks on a phone remain on the playthrough checklist.
 
 The level test visits all 17 spawns. It checks the active area, initial health, ground, equipment and capacities, movement, two-axis look, ammo switching, firing and EVE consumption. It cycles all weapons and plasmids and tries a temporary save in the first and last areas. Finally it compares the suspended and restored campaign snapshots byte for byte. This is a launch check, separate from the campaign replay.
 

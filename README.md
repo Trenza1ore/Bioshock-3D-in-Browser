@@ -1,10 +1,10 @@
 # BioShock 3D in Browser
 
-Run Indiagames' 3D flip-phone adaptation of *BioShock* in a modern browser. A JavaScript ARM emulator and BREW compatibility layer are created to run the Nokia 7705 executable (v1.5.2.1) with its original 320 × 240 renderer.
+Run Indiagames' 3D flip-phone adaptation of *BioShock* in a modern browser. A JavaScript ARM emulator and BREW compatibility layer run the Nokia 7705 executable (v1.5.2.1) with its original 320 × 240 renderer.
 
 **[Download the latest release](https://github.com/Trenza1ore/Bioshock-3D-in-Browser/releases/latest)** · [Controls and restoration notes](docs/Guide.md) · [Playthrough test checklist](docs/BioShock3D-Playthrough.md)
 
-Open the release HTML for offline play, or serve the extracted web ZIP over HTTP. Press **OK → New Game** for Part 1. Choose **Part 2** on the title screen to start in Fort Frolic (start of part 2). Each part has its own save as they were designed to be separate games. Saves stay in the current browser.
+Open the release HTML for offline play, or serve the extracted web ZIP over HTTP. Press **OK → New Game** for Part 1. Choose **Part 2** on the title screen to start in Fort Frolic. Each part has a separate save in your browser.
 
 ## What’s restored
 
@@ -12,13 +12,16 @@ The [original mobile adaptation](https://bioshock.fandom.com/wiki/BioShock_3D_%2
 
 - **Part 1** includes seven maps with the downloadable data restored from the [preservation archive](https://archive.org/details/bioshock3d_mobile).
 - **Part 2** adapts ten prototype maps to our engine. Browser scripts link 43 objectives across 13 visits, with diary clues, keypads, checkpoints, a 3D waypoint arrow and both surviving illustrated endings.
-- **Remaining gaps** include the Proving Grounds escort and Fontaine boss fight. The last arena leads to an ending selector. Some story interactions are reconstructed and continuous playtesting is ongoing.
+- **Fontaine** has a reconstructed boss fight with a hackable security bot. Select **Dev → Part 2 → 11** to play it directly.
+- **Remaining gaps** include the Proving Grounds escort. Continuous playtesting is ongoing.
 
 ## New features
 
 - Walk and strafe with the stick or WASD. Drag to look around. Adjust movement speed and camera sensitivity independently.
-- Hack by tapping tiles or using the stick and **Tile**. When gliched out of the world, player can return to solid ground manually or enable automatic rescue.
-- Open **Dev** with the gamepad icon or **L** to jump to any of the 17 maps or replay an ending. Test starts have earlier gear and full supplies. Your campaign stays separate.
+- Hack by tapping tiles or using the stick and **Tile**. If you fall through the map, return to solid ground manually or enable automatic rescue.
+- **Enhanced graphics** uses higher-detail models and textures from the OpenGL ES builds. Level geometry is unchanged. Toggle it in Settings and reload to switch modes.
+- Open **Dev** with **L** to jump to any of the 17 maps with gear from earlier levels.
+- Try six **Combat Test** encounters with all weapons and plasmids, including Bouncer and Rosie patrols with Little Sisters. These sessions leave your campaign save untouched.
 
 ## Build and release
 
@@ -30,7 +33,9 @@ Use GNU Make, Python 3.12, Node.js 24 and GNU sha256sum. The runtime bundles are
 | `make build` | Generate offline HTML, web ZIP and SHA256SUMS in `outputs/` |
 | `make apk` | Build both unsigned [Android APKs](android/README.md) |
 | `make release` | Build, run smoke and input tests, and verify checksums |
-| `make verify` | Also check every map, Part 2 objectives, hacking and tonic equipment |
+| `make verify` | Also check all maps, both graphics modes in Combat Test, Part 2 objectives, hacking and tonic equipment |
+
+See [graphics comparisons](dev/compare_graphics/README.md) to generate side-by-side screenshots and videos.
 
 Local builds use the highest numeric `vX.Y.Z` tag reachable from HEAD, or `0.0.1` without tags. Override it with `make build VERSION=1.2.0`. [GitHub Actions](.github/workflows/build.yml) appends `-dev` on pushes to main and pull requests and runs tests without publishing.
 

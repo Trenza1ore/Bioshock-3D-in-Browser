@@ -44,6 +44,7 @@ async function smoke(){
  self.onmessage({data:{type:'init',files:payload}});
  show(0);assert.equal(phase,'title');assert.equal(frame.length,76800);
  msg('load','arrival');show(1);assert.equal(phase,'play');
+ if(process.env.COMBAT)return require('./combat.cjs')({msg,tick,tap,phase:()=>phase,pixels,stored:()=>stored});
  if(process.env.VENDING){
    // Medical Pavilion A, facing the Circus of Values from 16 units away.
    msg('level',2);

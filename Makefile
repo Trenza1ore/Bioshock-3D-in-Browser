@@ -16,13 +16,15 @@ build:
 
 check:
 	$(PYTHON) dev/items.py
-	@for f in dist/*.js dev/*.cjs; do $(NODE) --check "$$f" || exit 1; done
+	@for f in dist/*.js dev/*.cjs dev/compare_graphics/*.cjs; do $(NODE) --check "$$f" || exit 1; done
 
 test: check build
 	COMPASS=1 $(NODE) dev/smoke.cjs "$(HTML)"
 	$(NODE) dev/input.cjs "$(HTML)"
 
 verify: test
+	COMBAT=original $(NODE) dev/smoke.cjs "$(HTML)"
+	COMBAT=enhanced $(NODE) dev/smoke.cjs "$(HTML)"
 	LEVELS=1 $(NODE) dev/smoke.cjs "$(HTML)"
 	PASSAGES=1 TONIC=1 HACK5A=1 $(NODE) dev/smoke.cjs "$(HTML)"
 
