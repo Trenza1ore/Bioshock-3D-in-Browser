@@ -303,12 +303,29 @@ function processor(mem,host,options={}) {
  function call(addr,...args){
    pc=addr;r[13]=mem.byteLength-1024;r[14]=EXIT;
    for(let i=0;i<4;i++)r[i]=args[i]||0;
+   let pendingDraw=null;
    let left=jit?10000000:100000000;
    try{
      while(pc!==EXIT){
        if(--left<=0)throw Error('Guest cycle limit');
        if(options.profile)options.profile[pc>>>2]++;
        if(options.trace)trace[bi++&127]=pc;
+       // Nokia 7705 clamps each indexed draw to 1,950 indices. Split
+       // larger model draws on triangle boundaries, retaining the same
+       // transformed vertices, material and depth buffer for the remainder.
+       if(pc===BASE+0x1f1c0&&r[8]===6&&r[6]===0x1403){
+         const limit=W[(r[4]+100)>>2],count=r[5];
+         const resume=W[(r[13]+20)>>2]; // saved LR after push {r4-r8,lr}
+         if(count>limit&&limit>=3&&W[(r[4]+44)>>2]&&
+            (resume===BASE+0x92438||resume===BASE+0x92494)){
+           const batch=limit-limit%3;
+           pendingDraw={resume,count:count-batch,indices:r[7]+batch*2};
+           r[5]=batch;
+         }
+       }else if(pendingDraw&&pc===pendingDraw.resume){
+         r[0]=6;r[1]=pendingDraw.count;r[2]=0x1403;r[3]=pendingDraw.indices;
+         r[14]=pc;pendingDraw=null;pc=BASE+0x1f198;continue;
+       }
        // Manual aim replaces the handset's slope-based auto-centering.
        if(pc===BASE+0xa4eb4&&options.manualLook?.(r[0])){pc=r[14];continue}
        // Dispatch the movement adapter at the game's two translation helpers.

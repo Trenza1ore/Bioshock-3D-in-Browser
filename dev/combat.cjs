@@ -30,6 +30,20 @@ module.exports=({msg,tick,tap,phase,pixels,stored})=>{
      const dad=actor(0x12bf8,i===2?/^bigdaddyBouncer_1$/i:/^bigdaddyRosie_1$/i);
      const fallen=actor(0x12bf8,/^bigdaddy.*_2$/i);
      const position=k=>{const r=w[k+26]>>2;return [w[r],w[r+1],w[r+2]].map(x=>x/65536)};
+     if(i===2&&hd){
+       // The last 74 triangles include the Bouncer's right leg. Replaying
+       // the same frame without them must change the visible pixels.
+       const mesh=w[(w[dad+26]+76)>>2],indices=w[(mesh+288)>>2]>>1;
+       assert.equal(w[(mesh+300)>>2],724);
+       const state=g.snapshot();
+       const draw=()=>{g.tick(75);return g.screen().slice()};
+       const complete=draw();
+       g.restore(state);
+       g.H.fill(0,indices+650*3,indices+724*3);
+       const clipped=draw();
+       g.restore(state);
+       assert(complete.some((color,n)=>color!==clipped[n]),'Missing Bouncer leg triangles');
+     }
      const before=[sister,dad].map(position);
      tick(90,75);
      [sister,dad].forEach((k,n)=>{
