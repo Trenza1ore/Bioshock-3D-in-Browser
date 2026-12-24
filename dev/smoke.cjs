@@ -44,6 +44,25 @@ async function smoke(){
  self.onmessage({data:{type:'init',files:payload}});
  show(0);assert.equal(phase,'title');assert.equal(frame.length,76800);
  msg('load','arrival');show(1);assert.equal(phase,'play');
+ if(process.env.VENDING){
+   // Medical Pavilion A, facing the Circus of Values from 16 units away.
+   msg('level',2);
+   for(let i=0;entering&&i<480;i++)tick();
+   tick(3);assert.equal(phase,'play');
+   const a=(playerView().cam+172)>>2,w=game.W;
+   w.set([-5131337,805227+12*65536,10053353+16*65536],a);
+   const deg=180/Math.PI;
+   msg('look',[180+Math.atan2(w[a+3],w[a+5])*deg,Math.asin(w[a+4]/65536)*deg]);
+   tick(3);msg('move',[0,-1]);tick(10);msg('move',[0,0]);tick(3);
+   tap('fire',5);assert.equal(phase,'menu');
+   const first=frame.slice(120*320,210*320);
+   tap('down');assert.notDeepEqual(frame.slice(120*320,210*320),first);
+   tap('rsk',8);assert.equal(phase,'play');
+   tap('fire');assert.equal(phase,'menu');
+   tap('lsk');assert.equal(phase,'offer');
+   msg('hackChoice',1);tick(8);assert.equal(phase,'play');
+   msg('resumeCampaign');assert.equal(phase,'play');
+ }
  if(process.env.COMPASS)require('./compass.cjs')({msg,tick,html});
  if(process.env.TONIC)require('./tonic.cjs')({msg,tick,tap,phase:()=>phase});
  if(process.env.HACK5A)require('./hack5a.cjs')({msg,tick,tap,phase:()=>phase});

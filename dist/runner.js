@@ -253,6 +253,9 @@ function classify(){
  if(field(0x48)===0)return field(0x138)===11?'loading':'film';
  // Gene Bank stations need directional input and both soft keys.
  if(field(0x138)===25)return 'menu';
+ // Circus of Values, Power to the People and Gatherer's Garden use
+ // scene state 7 within task 13. The shop pointer survives closing.
+ if(field(0x138)===13&&field(0xd8)&&game.B[field(0xd8)+0x21c]===7)return 'menu';
  // A gene pickup leaves the task in play while the handset waits for
  // OK, directional selection and LSK. Show the actual menu controls.
  if(field(0x138)===13&&field(0xd8)&&W[(field(0xd8)+704)>>2])return 'menu';
