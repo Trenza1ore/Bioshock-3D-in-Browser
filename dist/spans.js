@@ -2,6 +2,9 @@
    its ARM prologue, just as the first scanline begins. Return via the
    matching epilogue with the saved guest registers intact. These routines
    are optional. Set fast=false to use individual ARM instructions. */
+// Track the last 3D color at each pixel. Store RGB565 + 1 so black
+// remains distinct from pixels untouched by the scan converters.
+const SCENE={base:0,c:new Uint32Array(320*240)};
 function installSpans(blocks,base){
  function done(r,W,s,bytes){
    let i=s+(bytes>>2);
@@ -30,6 +33,7 @@ function installSpans(blocks,base){
          const prev=H[target+j];
          H[target+j]=(prev&color)+(((prev^color)&0xf7de)>>>1);
        }else H[target+j]=color;
+       SCENE.c[target+j-SCENE.base]=H[target+j]+1;
        H[zb+j]=depth;
      }
      idx+=stride;width=width+dw|0;x=x+dx|0;u=u+du|0;v=v+dv|0;z=z+dz|0;
@@ -53,7 +57,7 @@ function installSpans(blocks,base){
        if(H[zb+j]>=depth)continue;
        const f=W[recip+depth]>>8;
        const color=H[pal+B[tex+(((Math.imul(f,b)>>7)>>sy)&my)+(((Math.imul(f,a)>>23)>>sx)&mx)]];
-       if(color!==alpha){H[target+j]=color;H[zb+j]=depth}
+       if(color!==alpha){H[target+j]=color;H[zb+j]=depth;SCENE.c[target+j-SCENE.base]=color+1}
      }
      width=width+dw|0;
    }

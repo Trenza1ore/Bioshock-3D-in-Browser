@@ -90,7 +90,40 @@ function mute(set){
  if(master)master.gain.value=muted?0:1;
  try{localStorage.setItem('rapture.muted',muted?'1':'0')}catch{}
 }
-function handle({data:{type,data,mode:state,arrow}}){
+const frame=new Uint32Array(76800),luma=new Int16Array(76800);
+let smooth=true,drawn=false,scene=null;
+try{smooth=localStorage.getItem('rapture.fxaa')!=='0'}catch(e){}
+function fxaa(src,out){
+ const W=320,H=240,{min,max,abs}=Math;
+ out.set(src);
+ for(let i=0;i<76800;i++){const c=src[i];luma[i]=((c&255)*77+(c>>>8&255)*151+(c>>>16&255)*28)>>8}
+ const mix=(a,b,t)=>a+(b-a)*t;
+ const sample=(x,y,s)=>{
+  const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,p=y0*W+x0;
+  return mix(mix(src[p]>>>s&255,src[p+1]>>>s&255,fx),mix(src[p+W]>>>s&255,src[p+W+1]>>>s&255,fx),fy);
+ };
+ for(let y=1;y<H-2;y++)for(let x=1;x<W-2;x++){
+  const i=y*W+x;
+  if(!(scene[i]&&scene[i-W-1]&&scene[i-W+1]&&scene[i+W-1]&&scene[i+W+1]))continue;
+  const m=luma[i],nw=luma[i-W-1],ne=luma[i-W+1],sw=luma[i+W-1],se=luma[i+W+1];
+  const lo=min(m,nw,ne,sw,se),hi=max(m,nw,ne,sw,se);
+  if(hi-lo<max(12,hi>>3))continue;
+  let dx=sw+se-nw-ne,dy=nw+sw-ne-se;
+  const k=1/(min(abs(dx),abs(dy))+max((nw+ne+sw+se)/32,1));
+  dx=max(-1,min(1,dx*k));dy=max(-1,min(1,dy*k));
+  let c=0xff000000;
+  for(let s=0;s<24;s+=8){
+   const v=(sample(x-dx/6,y-dy/6,s)+sample(x+dx/6,y+dy/6,s)+sample(x-dx/2,y-dy/2,s)+sample(x+dx/2,y+dy/2,s))/4;
+   c|=(v+.5|0)<<s;
+  }
+  out[i]=c>>>0;
+ }
+}
+function present(){
+ if(smooth&&scene)fxaa(frame,rgba);else rgba.set(frame);
+ ctx.putImageData(img,0,0);drawn=true;
+}
+function handle({data:{type,data,mask,mode:state,arrow}}){
  if(type==='frame'){
    if(state!==mode||!loaded){
      if(loaded&&((state==='play')!==(mode==='play')||mode==='pipes'||state==='pipes'))resetInput();
@@ -99,8 +132,8 @@ function handle({data:{type,data,mode:state,arrow}}){
      body.classList.toggle('intro',mode==='film'||mode==='story'||mode==='loading');
      byId('loading').hidden=true;loaded=true;byId('dev').disabled=false;
    }
-   for(let i=0;i<76800;i++)rgba[i]=rgb[data[i]];
-   ctx.putImageData(img,0,0);
+   for(let i=0;i<76800;i++)frame[i]=rgb[data[i]];
+   scene=mask;present();
    showCompass(arrow);
  }else if(type==='objective')showGoal(data);
  else if(type==='crossing')crossing(data);

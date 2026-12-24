@@ -73,7 +73,7 @@ function machine(rom,files,io={}){
  }
  const shell=object('SHELL');
  display=object('DISPLAY');device=bitmap(WIDTH,HEIGHT);front=device;
- const screen=()=>H.subarray(get(device+8)>>>1,(get(device+8)>>>1)+WIDTH*HEIGHT);
+ const screen=()=>{SCENE.base=get(device+8)>>>1;return H.subarray(SCENE.base,SCENE.base+WIDTH*HEIGHT)};
  function query(id,out){
    let ty=({0x1002000:'SOUNDPLAYER',0x1004004:'IMAGE',0x100100c:'MEMASTREAM',0x1001001:'DISPLAY',0x1001002:'HEAP',0x1001003:'FILEMGR',0x102d575:'FILEMGR',0x100550d:'MEDIAUTIL',0x1001056:'SOUND',0x1005501:'MEDIA',0x100550a:'MEDIA'})[id];
    if(id===0x1005000){put(out,0);return 1} // No remote data service
