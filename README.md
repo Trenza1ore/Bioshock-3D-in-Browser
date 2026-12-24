@@ -2,7 +2,7 @@
 
 Run Indiagames' 3D flip-phone adaptation of *BioShock* in a modern browser. A JavaScript ARM emulator and BREW compatibility layer are created to run the Nokia 7705 executable (v1.5.2.1) with its original 320 × 240 renderer.
 
-**[Download the latest release](https://github.com/Trenza1ore/Bioshock-3D-in-Browser/releases/latest)** · [Controls and restoration notes](docs/Guide.md) · [Playthrough checklist](docs/BioShock3D-Playthrough.md)
+**[Download the latest release](https://github.com/Trenza1ore/Bioshock-3D-in-Browser/releases/latest)** · [Controls and restoration notes](docs/Guide.md) · [Playthrough test checklist](docs/BioShock3D-Playthrough.md)
 
 Open the release HTML for offline play, or serve the extracted web ZIP over HTTP. Press **OK → New Game** for Part 1. Choose **Part 2** on the title screen to start in Fort Frolic (start of part 2). Each part has its own save as they were designed to be separate games. Saves stay in the current browser.
 
@@ -35,4 +35,4 @@ Use GNU Make, Python 3.12, Node.js 24 and GNU sha256sum. The runtime bundles are
 
 ## Credits
 
-Unofficial preservation project. Original game by Studio Tridev, Indiagames and 2K. Emulation code for the BREW interface used [Brew2Droid](https://github.com/samsixx6/Brew2Droid) as reference during development. The [MIT + NO CLAUDE License](LICENSE) covers original project code. Game binaries, artwork, audio and trademarks belong to their respective owners. See the bundled licences for [Jost](dist/Jost-OFL.txt) and [Bebas](dist/Bebas-OFL.txt).
+Unofficial preservation project. Original game by Studio Tridev, Indiagames and 2K. Emulation code for the BREW interface used [Brew2Droid](https://github.com/samsixx6/Brew2Droid) as reference during development. The [MIT License](LICENSE) covers original project code. Game binaries, artwork, audio and trademarks belong to their respective owners. See the bundled licences for [Jost](dist/Jost-OFL.txt) and [Bebas](dist/Bebas-OFL.txt).
