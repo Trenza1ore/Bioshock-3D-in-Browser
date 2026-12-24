@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.bs3d" android:versionCode="$(VCODE)" android:versionName="$(VERSION)">
+<uses-sdk android:minSdkVersion="$(MIN_SDK)" android:targetSdkVersion="34"/>
+<application android:label="BioShock 3D" android:icon="@mipmap/ic_launcher" android:isGame="true">
+<activity android:name="app.bs3d.Main" android:exported="true" android:screenOrientation="fullSensor" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+<intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+</activity></application></manifest>

@@ -41,6 +41,28 @@ jobs:
           fi
       - name: Build, test and verify checksums
         run: make test
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Build and test Android variants
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+          npm install --prefix "$RUNNER_TEMP/compat" --no-audit --no-fund esbuild@0.25.12
+          export PATH="$RUNNER_TEMP/compat/node_modules/.bin:$PATH"
+          make apk
+          VENDING=1 node dev/smoke.cjs outputs/android/compat/assets/index.html
+      - name: Sign release APKs when configured
+        if: github.event_name == 'release'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [[ -z "$ANDROID_KEYSTORE_BASE64" && -z "$ANDROID_KEYSTORE_PASSWORD" ]]; then
+            echo "::warning::Android signing is not configured. Publishing web files only."
+          else
+            bash android/sign.sh
+          fi
       - if: github.event_name == 'release'
         uses: actions/upload-artifact@v6
         with:
@@ -49,6 +71,8 @@ jobs:
             outputs/*.html
             outputs/*-web.zip
             outputs/SHA256SUMS
+            outputs/*.apk
+            !outputs/*-unsigned.apk
           if-no-files-found: error
           compression-level: 0
 
@@ -84,7 +108,8 @@ jobs:
           fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             [[ "$target" == "$GITHUB_SHA" ]] || exit 1
-            gh release upload "$TAG" *.html *-web.zip SHA256SUMS --clobber
+            shopt -s nullglob
+            gh release upload "$TAG" *.html *-web.zip *.apk SHA256SUMS --clobber
           else
             echo "Published release missing"
             exit 1

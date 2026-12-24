@@ -34,8 +34,14 @@ clean:
 
 help:
 	@echo 'build    Offline HTML, static site ZIP and checksums'
+	@echo 'apk      Build unsigned standard and compatibility APKs (see android/)'
 	@echo 'serve    Local site on 127.0.0.1 (PORT=8000)'
 	@echo 'test     Static checks and browser worker/input tests'
 	@echo 'verify   Also test maps, objectives, hacking and tonics'
 	@echo 'release  Build, test and verify the release files'
 	@echo 'clean    Remove generated files'
+
+.PHONY: apk apk-standard apk-compat
+apk: apk-standard apk-compat
+apk-standard apk-compat: build
+	$(PYTHON) android/build.py $(@:apk-%=%) "$(HTML)"

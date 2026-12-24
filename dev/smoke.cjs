@@ -27,7 +27,7 @@ function show(n){console.log(n,phase,events,pixels(),notes.length);if(process.en
 async function smoke(){
  let offline=process.argv[2],html=offline?fs.readFileSync(offline,'utf-8'):'';
  if(offline){
-   global.window=global;global.packaged=JSON.parse(html.match(/window.packaged=(.*?);\n/)[1]);
+   global.window=global;global.packaged=JSON.parse(html.match(/window\.packaged\s*=\s*(.*?);\n/)[1]);
    vm.runInThisContext(html.split('id="workerSource">')[1].split('</script>')[0]);
  }else{
    global.window=global;
