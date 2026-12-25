@@ -1,6 +1,4 @@
-# BioShock 3D in Browser
-
-![big-daddy-little-sister-animated-banner](https://github.com/user-attachments/assets/6b2e2b8f-7466-4a8d-9069-716b7f6448b6)
+<img width="1200" height="432" alt="Patrol" src="https://github.com/user-attachments/assets/f0992482-0268-424e-bc89-fda4dca45afb" />
 
 Run Indiagames' 3D flip-phone adaptation of *BioShock* in a modern browser. A JavaScript ARM emulator and BREW compatibility layer run the Nokia 7705 executable (v1.5.2.1) with its original 320 × 240 renderer.
 
