@@ -7,7 +7,7 @@ const dist=path.resolve(__dirname,'../dist'),standalone=process.argv[2],file=n=>
 const html=fs.readFileSync(standalone||path.join(dist,'index.html'),'utf8');
 const all=[],elements=new Map(),frames=[],storage=new Map(),outgoing=[],incoming=[];
 let thread;
-const mock=(o={})=>Object.assign(o,{style:{setProperty(k,v){this[k]=v}},click(){this.onclick?.({detail:0})},dataset:{},classList:{toggle(){}},events:{},
+const mock=(o={})=>Object.assign(o,{append(...children){(this.children??=[]).push(...children)},getAttribute(k){return this[k]},style:{setProperty(k,v){this[k]=v}},click(){this.onclick?.({detail:0})},dataset:{},classList:{toggle(){}},events:{},
   addEventListener(type,fn){this.events[type]=fn},
   getBoundingClientRect(){return {x:0,y:0,width:150,height:150}},
   setPointerCapture(){},setAttribute(k,v){this[k]=k==='hidden'?true:v},removeAttribute(k){delete this[k]},focus(){},matches(){return false},
@@ -48,9 +48,9 @@ class Channel{
      thread.on('error',err=>{throw err});
    })()
  }
- async postMessage(data,transfer){outgoing.push(data.type==='key'?data.data:['move','look','preferences','pause','tile','digits','hackChoice'].includes(data.type)?[data.type,data.data]:data.type);await this.ready;thread.postMessage(data,transfer)}
+ async postMessage(data,transfer){outgoing.push(data.type==='key'?data.data:['move','look','turn','preferences','pause','tile','digits','hackChoice'].includes(data.type)?[data.type,data.data]:data.type);await this.ready;thread.postMessage(data,transfer)}
 }
-const body=mock(),dom=mock({body,getElementById:get,querySelector:()=>null,
+const body=mock(),dom=mock({body,createElement:()=>mock(),getElementById:get,querySelector:()=>null,
  querySelectorAll(q){if(q==='button[data-key]')return all.filter(x=>x.dataset.key);return all.filter(x=>x.dataset.key===q.match(/"(.+)"/)?.[1])}});
 const context=mock({console,URL,document:dom,Worker:Channel,Blob,TextDecoder,Response,DecompressionStream,
  atob,btoa,fetch:async name=>new Response(file(name)),setTimeout,clearTimeout,localStorage:{
@@ -185,6 +185,44 @@ async function check(){
  const keystroke=code=>{context.events.keydown({code,target:body,preventDefault(){}});context.events.keyup({code})};
  keystroke('KeyA');keystroke('KeyD');
  assert.deepEqual(keys().slice(-4),['KeyA.strafeL.true','KeyA.strafeL.false','KeyD.strafeR.true','KeyD.strafeR.false']);
+ // Real control handlers with browser-owned pointer lock events simulated.
+ const keyButton=slot=>vm.runInContext('keyButtons.get("'+slot+'")',context);
+ get('controls').click();
+ const hints=get('sideGuideSwitch');
+ assert.equal(hints.checked,true);hints.checked=false;hints.onchange();
+ assert.equal(storage.get('rapture.sideHints'),'0');
+ hints.checked=true;vm.runInContext('readSideHints()',context);assert.equal(hints.checked,false);
+ hints.checked=true;hints.onchange();
+ const badges=slot=>vm.runInContext('sideRows.find(r=>r.slots.includes("'+slot+'")).keys',context).children;
+ keyButton('up').click();keystroke('KeyS');
+ assert.equal(badges('up').at(-4).textContent,'S');
+ const bindings=()=>JSON.parse(storage.get('rapture.bindings.v1'));
+ assert.equal(bindings().keys.up,'KeyS');assert.equal(bindings().keys.down,'KeyW');
+ const primary=get('primaryMouse');
+ primary.value='use';primary.onchange();assert.equal(bindings().mouse[0],'use');
+ assert.equal(badges('primary').at(-1).textContent,'Use');
+ get('resetKeys').click();get('guideDone').click();
+ assert.equal(badges('primary').at(-1).textContent,'Attack');
+ assert.equal(bindings().keys.up,'KeyW');assert.equal(primary.value,'fire');
+ assert.equal(config().walk,100);
+ const turn=()=>outgoing.filter(a=>a[0]==='turn').at(-1)[1].join(',');
+ context.events.keydown({code:'ArrowUp',target:body,preventDefault(){}});
+ assert.equal(turn(),'0,-1');
+ keystroke('ArrowRight');assert.equal(turn(),'0,-1');
+ context.events.keyup({code:'ArrowUp'});assert.equal(turn(),'0,0');
+ const mouse={...touch(99,50,50),pointerType:'mouse',button:0};
+ screen.requestPointerLock=()=>{dom.pointerLockElement=screen;dom.events.pointerlockchange()};
+ dom.exitPointerLock=()=>{dom.pointerLockElement=null;dom.events.pointerlockchange()};
+ const keysBeforeLock=keys().length;
+ screen.onpointerdown(mouse);assert.equal(dom.pointerLockElement,screen);
+ assert.equal(keys().length,keysBeforeLock);
+ dom.events.mousemove({movementX:25,movementY:-10});
+ assert.equal(looks().at(-1)[0],4);assert(looks().at(-1)[1]<0);
+ dom.events.mousedown(mouse);dom.events.mouseup(mouse);
+ assert.deepEqual(keys().slice(-2),['mouse0.fire.true','mouse0.fire.false']);
+ get('controls').click();assert.equal(dom.pointerLockElement,null);get('guideDone').click();
+ delete screen.requestPointerLock;
+ console.log('Passed key swaps, reset, camera axes, mouse capture routing and dialog release.');
  // Walk a little so there is an earlier safe position to return to.
  stick.onpointerdown(touch(15,75,6));
  await delay(580);openSettings();get('recover').click();

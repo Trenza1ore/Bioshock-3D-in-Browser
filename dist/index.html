@@ -58,11 +58,13 @@
   <button id="fullscreen" aria-label="Full screen" title="Full screen (F)"><svg><use href="#full"/></svg><svg><use href="#shrink"/></svg></button>
  </nav>
 </header>
+<aside class="sideGuide" id="movementGuide" aria-label="Movement and game controls"></aside>
+<aside class="sideGuide" id="combatGuide" aria-label="Combat and equipment controls"></aside>
 <div class="rack">
  <section class="monitor" aria-label="Game display">
   <div class="trim"></div>
   <div class="picture">
-   <canvas width="320" height="240" id="screen" aria-label="BioShock 3D. Drag to look around. Tap to attack or confirm in menus."></canvas>
+   <canvas width="320" height="240" id="screen" tabindex="-1" aria-label="BioShock 3D. Click to capture the mouse during play. On touchscreens, drag to look and tap to attack."></canvas>
    <span id="tileTarget" aria-hidden="true" hidden></span>
    <div id="loading" role="status"><svg><use href="#city"/></svg><strong id="loaderText">Descending to Rapture</strong><div class="meter"></div><small id="detail"></small><button id="retry" hidden>Reload</button></div>
    <div id="devLoading" role="status" hidden><svg><use href="#plans"/></svg><strong id="devStatus"></strong><div class="meter"></div></div>
@@ -79,15 +81,16 @@
  <div class="under">
   <div class="offerActions"><button id="chooseHack" class="plaque">Hack</button><button id="cancelHack" class="flat">Cancel</button></div>
   <div class="hackHint">Tap to continue</div>
-  <div class="pipeHint">Tap a pipe or use the stick + Tile</div>
+  <div class="pipeHint">Tap a pipe or navigate and press 5</div>
   <div class="startrow">
    <button id="partTwo" class="flat" hidden>Part 2</button>
   </div>
-  <div class="shortcuts"><span><kbd>↑</kbd><kbd>↓</kbd>Navigate</span><span><kbd>Enter</kbd>Select</span><span><kbd>Esc</kbd>Back</span></div>
+  <div class="shortcuts"><span><kbd id="hint-lookUp">↑</kbd><kbd id="hint-lookDown">↓</kbd>Navigate</span><span><kbd id="hint-confirm">Enter</kbd>Select</span><span><kbd id="hint-back">Esc</kbd>Back</span></div>
   <div class="movie">
    <button data-key="rsk" class="flat" id="skip">Skip <kbd>RSK</kbd></button>
    <button data-key="speed" class="flat"><svg><use href="#next"/></svg>Hold to speed up</button>
   </div>
+  <div class="fpsHint" id="fpsHint">Click the game to capture the mouse</div>
   <div class="playing">
    <button data-key="lsk" title="Reload / refill EVE (R)"><svg><use href="#reload"/></svg>Reload</button>
    <button data-key="ammo" title="Change ammo (X)"><svg><use href="#ammo"/></svg>Ammo</button>
@@ -269,26 +272,24 @@
 <dialog id="guide">
  <form method="dialog"><button class="close" aria-label="Close"><svg><use href="#close"/></svg></button></form>
  <h1>Controls</h1>
- <p>Move with the left stick. Push sideways to strafe or diagonally to move in both directions. Drag the screen to look around and tap to attack. In menus, tap the screen for OK.</p>
- <div class="keylist">
-  <div>Move &amp; strafe <b>W A S D</b></div>
-  <div>Look around <b>Swipe · Mouse drag</b></div>
-  <div>Turn left / right <b>← · →</b></div>
-  <div>Attack <b>J · Click · 5</b></div>
-  <div>Use / pick up <b>Space · 0</b></div>
-  <div>Plasmid / weapon <b>1 · 3</b></div>
-  <div>Change ammo <b>X</b></div>
-  <div>Reload / refill EVE <b>R · LSK</b></div>
-  <div>Heal / skip scene <b>V · RSK</b></div>
-  <div>Crouch / OK <b>C · Enter</b></div>
-  <div>Back / pause <b>Esc · P</b></div>
-  <div>Dev menu <b>L</b></div>
-  <div>Part 2 objective <b>G</b></div>
+ <div class="rescueOptions" id="sideGuideOptions">
+  <label for="sideGuideSwitch">Show desktop control hints<input type="checkbox" role="switch" id="sideGuideSwitch" checked></label>
  </div>
- <p><b>Gene Bank</b> · Approach a station and press Attack (5) when prompted. Use the stick to select a category, LSK to confirm and RSK to go back. The first station is in Medical Pavilion B.</p>
+ <p>Click the game during play to capture the mouse. Move to look, then hold left click to attack by default. Esc releases the mouse. If capture is unavailable, drag to look.</p>
+ <p>On touchscreens, move with the stick, drag to look and tap to attack. In menus, tap to confirm. Press Weapon or Plasmid once per switch. Holding either cycles only once.</p>
+ <h2>Mouse</h2>
+ <div class="mouseBindings">
+  <label>Left click<select id="primaryMouse"></select></label>
+  <label>Right click<select id="secondaryMouse"></select></label>
+ </div>
+ <h2>Keyboard</h2>
+ <p>Select a key, then press its replacement. Assigned keys swap places. Select the same button again to cancel.</p>
+ <div class="keylist" id="keyBindings"></div>
+ <div class="guideActions"><button id="resetKeys" class="flat">Reset keys and mouse</button></div>
+ <p><b>Gene Bank</b> · Approach a station and press Attack (5) when prompted. Use the stick to select a category, LSK (Reload) to confirm and RSK (Heal) to go back. The first station is in Medical Pavilion B.</p>
  <p><b>Hacking</b> · Press Use near the device. Tap Hack or Cancel, then tap to advance the instructions. Tap a covered tile to reveal it. Tap an open tile to swap it with the pipe at the top left. Nudge the stick or arrows one square, or hold to repeat. Press Tile or 5 to reveal or swap. Once the pipes connect, press Flow or Enter.</p>
  <p><b>Stuck outside the map?</b> Open Settings and choose Return to solid ground. Use it again to step farther back. This works with Auto rescue off and keeps your items and progress.</p>
- <p><b>Part 2</b> · Start from the title or choose a Dev area. Follow the gold arrow and tap the objective to read it. When the prompt turns green, press Use or Space. Starting from the title saves a checkpoint at each area entrance. Select Part 2 again to continue. The last two areas are unfinished.</p>
+ <p><b>Part 2</b> · Start from the title or choose a Dev area. Follow the gold arrow and tap the objective to read it. When the prompt turns green, press Use. Starting from the title saves a checkpoint at each area entrance. Select Part 2 again to continue. The last two areas are unfinished.</p>
  <p><b>Dev menu</b> · Each fresh Dev start gives you $500, 7 first aid kits, 7 EVE hypos, 5 Auto-Hack Tools and gear from earlier maps. In 1A, find your first wrench and plasmid. On a tonic screen, use OK, select a slot with the stick and press LSK to equip. Each launch starts fresh. Open Dev again to return to the game you paused. Dev runs are temporary and leave both saves alone.</p>
  <p>For Part 1, press OK and select New Game. To save, use Pause, then Save. Choose Load in the game menu to return to that save on this browser.</p>
  <div class="guideActions"><button id="titleReturn" class="flat">Title screen</button><button id="guideDone" class="plaque">Done</button></div>

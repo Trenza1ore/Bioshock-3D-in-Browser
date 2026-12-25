@@ -11,7 +11,7 @@ const motion={up:0x23,down:0x29,left:0x25,right:0x27};
 // Touch controls for the Nokia 7705 build. The game owns the active
 // player, camera and collision tests. Resolve the pointers on each tick
 // because loading a saved game can move all three objects.
-const stickAxes=[0,0],lookDelta=[0,0];
+const stickAxes=[0,0],lookDelta=[0,0],turnAxes=[0,0];
 const tileTaps=[];
 let manualView=0,walkRate=1,lookRate=1;
 let autoRescue=true;
@@ -23,7 +23,7 @@ function setPreferences(values){
  if(!autoRescue)lostSince=null;
 }
 function resetAxes(){
- stickAxes.fill(0);lookDelta.fill(0);
+ stickAxes.fill(0);lookDelta.fill(0);turnAxes.fill(0);
  tileTaps.length=0;
 }
 // Mirror the applet's task 100 dispatch at 0xc7730, 0xc77f8 and
@@ -182,8 +182,9 @@ function trackGround(now){
  if(lostSince===null)lostSince=now;
  if(now-lostSince>=RESCUE_MS)recover(true);
 }
-function applyLook(){
- const [dx,dy]=lookDelta;
+function applyLook(dt){
+ const dx=lookDelta[0]+turnAxes[0]*dt*.135*lookRate;
+ const dy=lookDelta[1]+turnAxes[1]*dt*.09*lookRate;
  if(!dx&&!dy)return;
  lookDelta.fill(0);
  if(mode!=='play'||classify()!=='play')return;
@@ -324,7 +325,10 @@ function input(id,action,held){if(journey?.boss?.take)return;if(held&&mode==='pl
  if(!Number.isFinite(k))return;
  const first=![...keys.values()].some(x=>x.k===k);
  const repeat=mode==='pipes'&&motion[action]?game.now+320:0;
- keys.set(id,{action,k,frames:0,up:false,repeat});
+ // A held 1 or 3 opens the handset carousel, which expects keypad navigation.
+ // Give every input device a single game tick per switch, including remaps.
+ const cycle=mode==='play'&&(k===0xe022||k===0xe024);
+ keys.set(id,{action,k,frames:0,up:cycle,repeat});
  if(first)game.key(k,true);
  if(mode==='title'){
    last=performance.now();
@@ -358,7 +362,7 @@ function run(){
      draw();interval=setTimeout(run,Math.max(0,40-(performance.now()-start)));return;
    }
    if(journey?.drain)setDrainCamera();
-   applyLook();
+   applyLook(dt);
    // The puzzle consumes direction edges, unlike walking. Leave time
    // for a one-cell nudge before repeating a held stick or arrow.
    if(mode==='pipes'&&keys.size===1){
@@ -561,6 +565,9 @@ self.onmessage=({data:m})=>{
    }
    else if(m.type==='tile')queueTile(m.data);
    else if(m.type==='move'&&m.data.every(Number.isFinite))moveStick(...m.data);
+   else if(m.type==='turn'&&mode==='play'&&!paused&&!stopped&&m.data.every(Number.isFinite)){
+     turnAxes[0]=m.data[0];turnAxes[1]=m.data[1];
+   }
    else if(m.type==='look'&&mode==='play'&&!stopped&&!paused&&m.data.every(Number.isFinite)){
      lookDelta[0]+=m.data[0]*lookRate;lookDelta[1]+=m.data[1]*lookRate;
    }

@@ -85,7 +85,7 @@ function syncAudio(){
 function mute(set){
  muted=set;
  byId('sound').setAttribute('aria-label',muted?'Unmute':'Mute');
- byId('sound').title=muted?'Unmute (M)':'Mute (M)';
+ byId('sound').title=(muted?'Unmute':'Mute')+' ('+keyName('sound')+')';
  byId('sound').classList.toggle('off',muted);
  if(master)master.gain.value=muted?0:1;
  try{localStorage.setItem('rapture.muted',muted?'1':'0')}catch{}

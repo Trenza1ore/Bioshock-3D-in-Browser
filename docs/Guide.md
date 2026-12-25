@@ -8,7 +8,35 @@ Press **OK** and select **New Game** for the original opening. The in-game menu 
 
 The bottom-left joystick walks forward and backward and strafes sideways. The stick has a small dead zone and supports partial speed and diagonal movement. Drag the game view or open space near the controls to look around. At 100% sensitivity, a swipe across the width of the picture turns 180°. Pitch is limited to 55° up or down. Tap the game display to attack, or hold the Attack button while moving and looking with separate fingers.
 
-In menus the stick navigates and a tap on the game confirms. On the keyboard, W and S walk, A and D strafe, and the left and right arrow keys turn. Drag with the mouse for free look. The original handset prompts refer to the numbered keypad.
+In menus the stick navigates and a tap on the game confirms.
+
+## Desktop controls
+
+Click the display during gameplay to capture the mouse. Move to look and hold left click to attack. Esc releases the pointer. Click again to recapture it after a menu. If capture is unavailable, drag to look.
+
+On wide desktop screens, the side panels show your current bindings. Toggle **Controls → Show desktop control hints** to hide or restore both panels. The browser remembers your choice.
+
+Tap Weapon or Plasmid to cycle once on any device. Holding a selector no longer opens the handset wheel.
+
+Open **Controls** to change keys or assign left and right clicks. Selecting a key already in use swaps the two bindings. Changes are saved in this browser. **Reset keys and mouse** restores these defaults without changing sensitivity.
+
+| Action | Default |
+| --- | --- |
+| Move and strafe | W A S D |
+| Look around | Mouse or arrow keys |
+| Attack | J or left click |
+| Use / pick up | Space or right click |
+| Plasmid / weapon | Q / E |
+| Change ammo | X |
+| Reload / refill EVE (LSK) | R |
+| Heal / skip scene (RSK) | V |
+| Crouch / OK | C or Enter |
+| Back / pause | Esc or P |
+| Dev menu | L |
+| Part 2 objective | G |
+| Fullscreen | F |
+
+Use the arrow keys or WASD to navigate menus. Number keys also work for original handset prompts unless reassigned.
 
 ## Play Part 2
 

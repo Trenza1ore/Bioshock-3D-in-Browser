@@ -168,7 +168,124 @@ byId('recover').onclick=()=>{resetInput();post('recover');prefsDialog.close()};
 byId('settings').onclick=()=>{prefsDialog.showModal();syncPause()};
 byId('settingsDone').onclick=()=>prefsDialog.close();
 const actions=new Map(),heldKeys=new Map(),arrows=['up','down','left','right','strafeL','strafeR'];
-const bindings={KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right',ArrowUp:'up',ArrowLeft:'left',ArrowRight:'right',ArrowDown:'down',KeyQ:'strafeL',KeyE:'strafeR',KeyX:'ammo',KeyJ:'fire',KeyZ:'fire',KeyK:'use',KeyC:'ok',Enter:'ok',NumpadEnter:'ok',KeyR:'lsk',KeyV:'rsk',Escape:'back',Backspace:'back',KeyP:'back',BracketLeft:'lsk',BracketRight:'rsk',ShiftLeft:'speed'};
+// Each slot has its own default so alternate keys can be edited independently.
+const keySlots=[
+ ['up','Forward','KeyW'],['left','Strafe left','KeyA'],['down','Backward','KeyS'],['right','Strafe right','KeyD'],
+ ['lookLeft','Look left','ArrowLeft'],['lookRight','Look right','ArrowRight'],
+ ['lookUp','Look up','ArrowUp'],['lookDown','Look down','ArrowDown'],
+ ['fire','Attack','KeyJ'],['use','Use / pick up','Space'],
+ ['plasmid','Plasmid','KeyQ'],['weapon','Weapon','KeyE'],['ammo','Change ammo','KeyX'],
+ ['lsk','Reload / refill EVE','KeyR'],['rsk','Heal / skip scene','KeyV'],
+ ['ok','Crouch / OK','KeyC'],['confirm','Crouch / OK (alternate)','Enter'],
+ ['back','Back / pause','Escape'],['pause','Back / pause (alternate)','KeyP'],
+ ['dev','Dev menu','KeyL'],['objective','Part 2 objective','KeyG'],['fullscreen','Fullscreen','KeyF'],
+ ['controls','Controls','KeyH'],['settings','Settings','Comma'],['sound','Sound','KeyM'],['speed','Speed up scene','ShiftLeft']
+];
+const keyDefaults=Object.fromEntries(keySlots.map(([slot,,code])=>[slot,code]));
+const mouseDefaults=['fire','use'];
+const keyStore='rapture.bindings.v1';
+let keyMap={...keyDefaults},mouseMap=[...mouseDefaults],editing=null;
+const mouseOptions=['fire','use','ok','plasmid','weapon','ammo','lsk','rsk','back'];
+try{
+ const saved=JSON.parse(localStorage.getItem(keyStore));
+ const codes=keySlots.map(([slot])=>saved?.keys?.[slot]);
+ if(codes.every(c=>typeof c==='string'&&/^[A-Za-z0-9]+$/.test(c))&&new Set(codes).size===codes.length)
+   keyMap=Object.fromEntries(keySlots.map(([slot],i)=>[slot,codes[i]]));
+ if(Array.isArray(saved?.mouse)&&saved.mouse.length===2&&saved.mouse.every(x=>mouseOptions.includes(x)))mouseMap=saved.mouse;
+}catch{}
+const keyNames={ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',Escape:'Esc',Comma:',',ShiftLeft:'Left Shift',ShiftRight:'Right Shift'};
+const keyName=slot=>keyNames[keyMap[slot]]||keyMap[slot].replace(/^(Key|Digit)/,'');
+const keyButtons=new Map();
+// Keep the two desktop panels in sync with the editable bindings.
+let capturing=false,dragOnly=false;
+const sideSwitch=byId('sideGuideSwitch'),sidePref='rapture.sideHints';
+function readSideHints(){
+ sideSwitch.checked=true;
+ try{sideSwitch.checked=localStorage.getItem(sidePref)!=='0'}catch{}
+ body.classList.toggle('hideHints',!sideSwitch.checked);
+}
+readSideHints();
+sideSwitch.onchange=()=>{
+ body.classList.toggle('hideHints',!sideSwitch.checked);
+ try{localStorage.setItem(sidePref,sideSwitch.checked?'1':'0')}
+ catch{notify('Hint visibility changed for this session only.')}
+};
+const sideRows=[];
+function addHints(panel,heading,rows){
+ const section=document.createElement('section'),title=document.createElement('h2');
+ title.textContent=heading;section.append(title);
+ for(const [label,...slots] of rows){
+   const row=document.createElement('div'),keys=document.createElement('span');
+   row.textContent=label;row.append(keys);section.append(row);
+   sideRows.push({keys,slots});
+ }
+ byId(panel).append(section);
+}
+addHints('movementGuide','Movement',[
+ ['Move','up','left','down','right'],['Look','lookLeft','lookUp','lookDown','lookRight'],
+ ['Crouch / OK','ok','confirm'],['Use','use']
+]);
+addHints('movementGuide','Game',[
+ ['Pause','back','pause'],['Objective','objective'],['Dev menu','dev'],['Fullscreen','fullscreen'],['Controls','controls']
+]);
+addHints('combatGuide','Combat',[
+ ['Attack','fire'],['Reload / EVE','lsk'],['Heal / Skip','rsk'],['Change ammo','ammo']
+]);
+addHints('combatGuide','Equipment',[
+ ['Plasmid','plasmid'],['Weapon','weapon']
+]);
+addHints('combatGuide','Mouse',[
+ ['Look','aim'],['Left click','primary'],['Right click','secondary']
+]);
+function refreshHints(){
+ const labels={fire:'Attack',use:'Use',ok:'Crouch',plasmid:'Plasmid',weapon:'Weapon',ammo:'Ammo',lsk:'Reload',rsk:'Heal',back:'Pause'};
+ for(const {keys,slots} of sideRows){
+   keys.textContent='';
+   for(const slot of slots){
+     const badge=document.createElement('kbd');
+     if(slot==='aim')badge.textContent=dragOnly||!screenView.requestPointerLock?'Drag':'Move';
+     else if(slot==='primary'||slot==='secondary')badge.textContent=labels[mouseMap[slot==='primary'?0:1]];
+     else badge.textContent=keyName(slot);
+     keys.append(badge);
+   }
+ }
+}
+function refreshKeys(){
+ refreshHints();
+ for(const [slot,button] of keyButtons){
+   button.textContent=editing===slot?'Press a key…':keyName(slot);
+   button.setAttribute('aria-pressed',editing===slot);
+ }
+ for(const [i,id] of ['primaryMouse','secondaryMouse'].entries())byId(id).value=mouseMap[i];
+ for(const slot of ['dev','controls','settings','fullscreen','sound','objective']){
+   const b=byId(slot);
+   b.title=b.getAttribute('aria-label')+' ('+keyName(slot)+')';
+ }
+ for(const slot of ['lookUp','lookDown','confirm','back'])byId('hint-'+slot).textContent=keyName(slot);
+}
+function saveKeys(){
+ editing=null;refreshKeys();
+ try{localStorage.setItem(keyStore,JSON.stringify({keys:keyMap,mouse:mouseMap}))}
+ catch{notify('Controls changed for this session only.')}
+}
+for(const [slot,label] of keySlots){
+ const row=document.createElement('div'),button=document.createElement('button');
+ row.textContent=label;button.type='button';button.setAttribute('aria-label','Rebind '+label);
+ button.onclick=()=>{editing=editing===slot?null:slot;refreshKeys()};
+ row.append(button);byId('keyBindings').append(row);keyButtons.set(slot,button);
+}
+for(const [i,id] of ['primaryMouse','secondaryMouse'].entries()){
+ const menu=byId(id);
+ for(const action of mouseOptions){
+   const option=document.createElement('option');
+   option.value=action;option.textContent=keySlots.find(([slot])=>slot===action)[1];
+   menu.append(option);
+ }
+ menu.onchange=()=>{mouseMap[i]=menu.value;saveKeys()};
+}
+byId('resetKeys').onclick=()=>{keyMap={...keyDefaults};mouseMap=[...mouseDefaults];saveKeys()};
+guide.addEventListener('close',()=>{editing=null;refreshKeys()});
+refreshKeys();
 let stickPointer=null,viewPointer=null;
 function panelOpen(){return byId('finalChoice').open||guide.open||promptBox.open||prefsDialog.open||picker.open||cinema.open||journal.open||chapterChoice.open||keypad.open}
 function sendKey(id,action){
@@ -192,7 +309,8 @@ function mark(action,val){
    moveKnob(+dir.includes(right)-dir.includes(left),+dir.includes('down')-dir.includes('up'));
  }
 }
-function resetInput(){
+function resetInput(keepMouse=false){
+ if(keepMouse!==true)releaseMouse();
  stickPointer=viewPointer=null;heldKeys.clear();byId('tileTarget').hidden=true;
  for(const id of [...actions.keys()])clearKey(id);
  post('clear');moveKnob(0,0)
@@ -269,14 +387,14 @@ function showTile(cell){
  marker.style.top=(19+27*cell[1])/2.4+'%';
 }
 function startView(e,onScreen){
- if(viewPointer||!loaded||panelOpen()||(!onScreen&&mode!=='play'))return;
- if(!onScreen&&e.target?.closest('button,header,#stick,.picture'))return;
+ if(locked()||capturing||viewPointer||!loaded||panelOpen()||(!onScreen&&mode!=='play'))return;
+ if(!onScreen&&e.target?.closest('button,header,#stick,.picture,.sideGuide'))return;
  e.preventDefault();unlock();
  const owner=onScreen?screenView:surface;
  owner.setPointerCapture(e.pointerId);
  const width=Math.max(1,screenView.getBoundingClientRect().width);
  viewPointer={id:e.pointerId,x:e.clientX,y:e.clientY,dragged:false,mode,play:mode==='play',
-    tap:onScreen,button:e.button,sensitivity:180/width};
+    tap:onScreen,mouse:e.pointerType==='mouse',button:e.button,sensitivity:180/width};
  if(mode==='pipes'||mode==='offer'){
    viewPointer.initial=viewPointer.target=hackTarget(e);
    showTile(viewPointer.target);
@@ -321,36 +439,116 @@ function finishView(e){
        // arrives. A late tap must never turn into the board's Flow key.
        post('hackContinue');
      }else if(mode!=='hackWait'){
-       sendKey('tap',p.play?(p.button===2?'use':'fire'):'ok');clearKey('tap');
+       sendKey('tap',p.play?(p.mouse?mouseMap[p.button/2]:'fire'):'ok');clearKey('tap');
      }
    }
  }
  showTile(null);viewPointer=null;
 }
-screenView.onpointerdown=e=>startView(e,true);
+// Prefer the primary pointer, then follow real input on hybrid devices.
+function desktop(enabled){body.classList.toggle('desktop',enabled)}
+if(!screenView.requestPointerLock)byId('fpsHint').textContent='Drag to look around';
+desktop(!!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches);
+document.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='touch'||e.pointerType==='pen')desktop(false);
+ else if(e.pointerType==='mouse')desktop(true);
+},true);
+const locked=()=>document.pointerLockElement===screenView;
+
+function releaseMouse(){
+ capturing=false;
+ for(const id of ['mouse0','mouse2'])clearKey(id);
+ if(locked())document.exitPointerLock();
+}
+function lockFailed(){
+ if(!capturing)return;
+ capturing=false;dragOnly=true;refreshHints();
+ byId('fpsHint').textContent='Drag to look around';
+ notify('Mouse capture unavailable. Drag to look around.');
+}
+document.addEventListener('pointerlockerror',lockFailed);
+document.addEventListener('pointerlockchange',()=>{
+ body.classList.toggle('mouseLocked',locked());
+ if(locked()){
+   if(!capturing||mode!=='play'||panelOpen())releaseMouse();
+ }else if(capturing){
+   // Browsers consume Escape themselves when releasing the pointer.
+   resetInput();
+   if(mode==='play'&&!panelOpen()&&document.hasFocus()){
+     sendKey('escapeLock','back');clearKey('escapeLock');
+   }
+ }
+});
+document.addEventListener('mousemove',e=>{
+ if(locked()&&mode==='play'&&!panelOpen())post('look',[e.movementX*.16,e.movementY*.1376]);
+});
+document.addEventListener('mousedown',e=>{
+ if(locked()&&mode==='play'&&(e.button===0||e.button===2)){
+   e.preventDefault();sendKey('mouse'+e.button,mouseMap[e.button/2]);
+ }
+});
+document.addEventListener('mouseup',e=>clearKey('mouse'+e.button));
+screenView.onpointerdown=e=>{
+ if(e.pointerType==='mouse'&&mode==='play'&&!panelOpen()){
+   if(locked()||capturing)return;
+   if(e.button===0&&!dragOnly&&screenView.requestPointerLock){
+     e.preventDefault();screenView.focus({preventScroll:true});unlock();capturing=true;
+     try{screenView.requestPointerLock()?.catch(lockFailed)}catch{lockFailed()}
+     return;
+   }
+ }
+ startView(e,true);
+};
 surface.onpointerdown=e=>startView(e,false);
 for(const node of [surface,screenView]){
  node.onpointermove=look;
  node.onpointerup=node.onpointercancel=node.onlostpointercapture=finishView;
 }
 document.addEventListener('contextmenu',e=>e.preventDefault());
+const turnDirections={lookLeft:'left',lookRight:'right',lookUp:'up',lookDown:'down'};
+function updateTurn(){
+ const active=new Set(heldKeys.values());
+ post('turn',[Number(active.has('lookRight'))-Number(active.has('lookLeft')),
+              Number(active.has('lookDown'))-Number(active.has('lookUp'))]);
+}
 window.addEventListener('keydown',e=>{
- if(e.metaKey||e.ctrlKey||e.altKey||panelOpen())return;
- if(['Enter','Space'].includes(e.code)&&e.target.matches('button:focus-visible'))return;
- if(e.code==='KeyG'&&currentGoal){e.preventDefault();if(!e.repeat)byId('objective').click();return}
- if(['KeyM','KeyH','KeyF','KeyL','Comma'].includes(e.code)){
-   e.preventDefault();if(!e.repeat)byId(({KeyM:'sound',KeyH:'controls',KeyF:'fullscreen',KeyL:'dev',Comma:'settings'})[e.code]).click();return;
+ if(e.metaKey||e.ctrlKey||e.altKey)return;
+ if(guide.open&&editing){
+   e.preventDefault();
+   if(e.repeat||!e.code||e.code==='Unidentified'||['ControlLeft','ControlRight','MetaLeft','MetaRight','AltLeft','AltRight','Tab'].includes(e.code))return;
+   const other=keySlots.find(([slot])=>keyMap[slot]===e.code);
+   if(other)keyMap[other[0]]=keyMap[editing];
+   keyMap[editing]=e.code;saveKeys();return;
  }
- let action=bindings[e.code];
- if(mode==='play'&&e.code==='KeyA')action='strafeL';
- if(mode==='play'&&e.code==='KeyD')action='strafeR';
- if(e.code==='Space')action=mode==='play'?'use':mode==='pipes'?'fire':'ok';
- if(/^(Digit|Numpad)[0-9]$/.test(e.code))action='num'+e.code.slice(-1);
+ if(panelOpen())return;
+ if(['Enter','Space'].includes(e.code)&&e.target.matches('button:focus-visible')&&!locked())return;
+ let action=keySlots.find(([slot])=>keyMap[slot]===e.code)?.[0];
+ if(!action&&/^(Digit|Numpad)[0-9]$/.test(e.code))action='num'+e.code.slice(-1);
+ if(!action&&e.code==='NumpadEnter')action='ok';
  if(!action)return;
  e.preventDefault();if(e.repeat||heldKeys.has(e.code))return;
- unlock();heldKeys.set(e.code,action);sendKey(e.code,action);
+ if(['sound','controls','fullscreen','dev','settings','objective'].includes(action)){
+   if(action!=='objective'||currentGoal)byId(action).click();
+   return;
+ }
+ if(action==='confirm')action='ok';
+ if(action==='pause')action='back';
+ if(action==='back')releaseMouse();
+ if(mode==='play'){
+   if(action==='left')action='strafeL';
+   if(action==='right')action='strafeR';
+ }else{
+   if(action==='use')action=mode==='pipes'?'fire':'ok';
+   action=turnDirections[action]||action;
+ }
+ unlock();heldKeys.set(e.code,action);
+ if(turnDirections[action])updateTurn();else sendKey(e.code,action);
 });
-window.addEventListener('keyup',e=>{heldKeys.delete(e.code);clearKey(e.code)});
+window.addEventListener('keyup',e=>{
+ const turning=turnDirections[heldKeys.get(e.code)];
+ heldKeys.delete(e.code);clearKey(e.code);
+ if(turning)updateTurn();
+});
 function syncPause(){
  resetInput();post('pause',!!(panelOpen()||document.hidden));syncAudio()
 }
@@ -376,7 +574,7 @@ function syncFullscreen(){
    !!(document.fullscreenElement||document.webkitFullscreenElement||document.webkitCurrentFullScreenElement);
  fullButton.classList.toggle('on',active);
  const label=active?'Exit full screen':'Full screen';
- fullButton.setAttribute('aria-label',label);fullButton.title=label+' (F)';
+ fullButton.setAttribute('aria-label',label);fullButton.title=label+' ('+keyName('fullscreen')+')';
  return active;
 }
 function fullscreenUnavailable(){
@@ -398,10 +596,10 @@ fullButton.onclick=async()=>{
  }catch{fullscreenUnavailable()}
 };
 for(const name of ['fullscreenchange','webkitfullscreenchange','gamefullscreenchange'])
- document.addEventListener(name,()=>{syncFullscreen();resetInput()});
+ document.addEventListener(name,()=>{syncFullscreen();resetInput(true)});
 for(const name of ['fullscreenerror','webkitfullscreenerror'])document.addEventListener(name,fullscreenUnavailable);
 syncFullscreen();
-window.addEventListener('resize',resetInput);
+window.addEventListener('resize',()=>resetInput(true));
 let currentGoal=null,chapterFilms,ryanLines,entrance,linkedRun=false;
 const entranceKey='rapture.part2.entrance.v1';
 function storeEntrance(data){

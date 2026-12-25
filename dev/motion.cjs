@@ -38,6 +38,21 @@ module.exports=function({msg,tick,show,pixels}){
  assert(part[0]>5&&part[0]<right[0]*.7);
  assert(diag[0]>8&&diag[1]<-8&&reverse[0]<-8&&reverse[1]>8);
  msg('load','arrival');tick(4,50);
+ // All selectors must produce a tap even if held beyond the carousel delay.
+ const held=vm.runInThisContext('id=>keys.has(id)');
+ for(const action of ['weapon','plasmid','num1','num3']){
+   msg('key',['selector',action,true]);assert(held('selector'));
+   tick(1,50);assert(!held('selector'),action+' stayed down');
+   msg('key',['selector',action,false]);
+ }
+ msg('load','arrival');tick(4,50);
+ const origin=view();
+ msg('turn',[1,-1]);tick(4,50);msg('turn',[0,0]);
+ const turned=view();tick(2,50);
+ assert(Math.abs(turned[2]-origin[2]-27)<1&&Math.abs(turned[3]-origin[3]-18)<1);
+ assert(Math.hypot(turned[0]-origin[0],turned[1]-origin[1])<.1);
+ assert(Math.abs(view()[2]-turned[2])<.1&&Math.abs(view()[3]-turned[3])<.1);
+ msg('load','arrival');tick(4,50);
  const first=view(),start=pixels();show(21);
  const look=(x,y)=>{msg('look',[x,y]);tick(4,50)};
  look(23,-15);const angled=view();show(22);report('Right and up',angled);

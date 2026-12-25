@@ -121,7 +121,6 @@ dialog p{font-size:16px;line-height:1.4;margin:12px 0}
 dialog small{display:block;text-align:center;font-size:12px;line-height:1.45;color:#acc2ba}
 .keylist{display:flex;flex-direction:column;border-block:1px solid #b993514a;padding:8px 0}
 .keylist div{display:flex;justify-content:space-between;padding:3px 0}
-.keylist b{color:#9fe4d5;font-weight:400;white-space:nowrap}
 .guideActions{display:flex;gap:14px;justify-content:center;margin:20px 0;align-items:center}
 .guideActions button{height:42px;font-size:17px}
 @media (max-width:1050px),(max-height:640px){
@@ -537,4 +536,42 @@ body[data-mode=menu] #retryFight:not([hidden]){display:flex;position:absolute;z-
  .matchView img{max-height:108px;object-fit:cover}
  .matchView figcaption{font-size:13px}
  #combatPanel p{display:none}
+}
+
+/* Keep the monitor and its frame fixed when switching input devices. */
+body.desktop :is(.leftpad,.rightpad,.functionKeys,.playing,#pause){display:none!important}
+body.desktop.active:not(.mouseLocked) .fpsHint{display:block;color:#c6e8de;text-align:center;text-shadow:0 2px 4px #000}
+#guide h2{color:var(--gold);font:24px Bebas;letter-spacing:.08em;margin:20px 0 8px}
+.mouseBindings{display:flex;flex-wrap:wrap;gap:12px}
+.mouseBindings label{flex:1;min-width:150px}
+.mouseBindings select,.keylist button{font:16px Jost;background:#051b1e;color:#9fe4d5;border:1px solid #47716a;border-radius:5px;padding:4px 10px}
+.mouseBindings select{display:block;margin-top:5px;width:100%}
+.keylist div{align-items:center;gap:8px}
+.keylist button{min-width:90px;min-height:34px;touch-action:manipulation}
+.keylist button:hover,.keylist button[aria-pressed=true]{color:var(--ivory);border-color:var(--gold);background:#27413f}
+
+/* The rails use the remaining space without changing the game frame. */
+.sideGuide,body:not(.desktop) #sideGuideOptions{display:none}
+@media (min-width:960px) and (min-height:600px) and (min-aspect-ratio:111/100){
+ body.desktop:not(.hideHints):is(.active,[data-mode=title]) .sideGuide{
+  --rail:calc((100vw - var(--panel))/2 - var(--rim));
+  display:grid;align-content:center;gap:clamp(14px,3vh,32px);
+  position:absolute;top:var(--shelf);bottom:var(--floor);
+  width:min(268px,calc(var(--rail) - 32px));transform:translateX(-50%);
+  font-size:clamp(14px,1.1vw,17px);text-shadow:0 2px 3px #000;
+ }
+ #movementGuide{left:calc(var(--rail)/2)}
+ #combatGuide{left:calc(100% - var(--rail)/2)}
+ .sideGuide section{
+  background:linear-gradient(90deg,#01171ac9,#072328eb 50%,#01171ac9);
+  border-block:1px solid #b68e5480;box-shadow:0 5px 18px #0004;
+  padding:clamp(6px,1.2vh,14px) clamp(8px,1vw,16px);
+ }
+ .sideGuide h2{display:flex;align-items:center;gap:9px;margin:0 0 5px;
+  font:clamp(18px,1.4vw,23px)/1.2 Bebas;letter-spacing:.1em;color:var(--gold)}
+ .sideGuide h2:before,.sideGuide h2:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,#edc47d)}
+ .sideGuide h2:after{transform:rotate(180deg)}
+ .sideGuide div{display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:clamp(28px,4vh,42px)}
+ .sideGuide span{display:flex;gap:3px;justify-content:flex-end;flex-wrap:wrap;min-width:0;max-width:72%}
+ .sideGuide kbd{color:#a8eee0;padding:1px 4px;min-width:20px;max-width:100%;overflow-wrap:anywhere;text-align:center;font-size:.9em}
 }
