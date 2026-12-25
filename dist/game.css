@@ -518,8 +518,6 @@ body:not(.active) #objective,body:has(#devLoading:not([hidden])) #objective{disp
 .matchView strong{color:var(--gold);font:21px Bebas;letter-spacing:.06em}
 .matchHD{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px 0 4px;color:var(--teal)}
 .matchHD input{appearance:auto;width:21px;height:21px;accent-color:var(--teal)}
-#retryFight{display:none}
-body[data-mode=menu] #retryFight:not([hidden]){display:flex;position:absolute;z-index:6;top:15%;left:var(--edge);padding:0 10px}
 @media(max-width:540px),(max-height:470px){
  .encounters{grid-template-columns:1fr;gap:8px}
  .matchList{grid-template-columns:1fr 1fr}

@@ -6,6 +6,7 @@ for(let i=0;i<65536;i++){
  const r=i>>>11,g=i>>5&63,b=i&31;
  rgb[i]=0xff000000|(b<<3|b>>2)<<16|(g<<2|g>>4)<<8|(r<<3|r>>2);
 }
+let pauseMenu=false;
 let worker,mode='loading',loaded=false,audio,clips,clipData,master,muted=false,allowAudio=false;
 const playing=new Map(),decoded=new Map(),saveKey='rapture.7705.save';
 const post=(type,data)=>worker?.postMessage({type,data});
@@ -123,8 +124,9 @@ function present(){
  if(smooth&&scene)fxaa(frame,rgba);else rgba.set(frame);
  ctx.putImageData(img,0,0);drawn=true;
 }
-function handle({data:{type,data,mask,mode:state,arrow}}){
+function handle({data:{type,data,mask,mode:state,pauseMenu:inPause,arrow}}){
  if(type==='frame'){
+   pauseMenu=!!inPause;
    if(state!==mode||!loaded){
      if(loaded&&((state==='play')!==(mode==='play')||mode==='pipes'||state==='pipes'))resetInput();
      mode=state;body.dataset.mode=mode;
@@ -143,7 +145,8 @@ function handle({data:{type,data,mask,mode:state,arrow}}){
  else if(type==='sequence')sequence(data);
  else if(type==='checkpoint')storeEntrance(data);
  else if(type==='diary')readPage(data[0],data[1],data[2]);
- else if(type==='combat'){activeFight=data;byId('retryFight').hidden=data<0}
+ else if(type==='combat')activeFight=data;
+ else if(type==='autoLock')saveAutoLock(data);
  else if(type==='dev'){
    setDevSession(data);
  }else if(type==='levelReady'){
@@ -178,5 +181,5 @@ async function init(){
  if(extra){Object.assign(files,extra);readStory(files);transfer.push(extra['areas.bin'].buffer)}
  else{byId('tab2').disabled=true;byId('tab2').textContent='Part 2 unavailable'}
  readPlans(files);
- worker.postMessage({type:'init',files,save,enhanced:enhancedSwitch.checked,preferences:{...controlPrefs}},transfer);
+ worker.postMessage({type:'init',files,save,autoLock:lockSwitch.checked,enhanced:enhancedSwitch.checked,preferences:{...controlPrefs}},transfer);
 }

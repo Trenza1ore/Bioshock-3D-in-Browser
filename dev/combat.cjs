@@ -10,7 +10,9 @@ module.exports=({msg,tick,tap,phase,pixels,stored})=>{
    tick(3);
    const {game:g,view,combat,hdActive,journey}=inspect();
    assert.equal(combat,index);assert.equal(phase(),'play');assert.equal(hdActive,hd);
-   const p=view.player;
+   const p=view.player,menu=g.W[(view.scene+24)>>2];
+   assert.equal(g.W[(p+1048)>>2],0);
+   assert.equal(g.H[(menu+52)>>1],2,'Auto-lock off at level start');
    for(let i=0;i<8;i++)assert.equal(g.B[g.W[(p+504+4*i)>>2]+(i<5?91:86)],1);
    assert.equal(g.H[(p+336)>>1],5);
    assert(!journey?.arrow);
@@ -18,7 +20,22 @@ module.exports=({msg,tick,tap,phase,pixels,stored})=>{
  };
  for(let i=0;i<6;i++){
    load(i);
-   if(i===0){tap('back');assert.equal(phase(),'menu');load(i)}
+   if(i===0){
+     tap('back');assert.equal(phase(),'menu');load(i);
+     const {game:g,view:{player:p}}=inspect(),field=offset=>g.W[(p+offset)>>2];
+     tap('weapon',18);
+     assert.equal(field(540),1);
+     assert.equal(field(984),0);assert.equal(field(1008),0);
+     msg('autoLock',true);tick(3);
+     const enemy=field(1008);
+     assert(enemy&&field(984));assert.match(g.str(enemy+8),/^Splicer_/);
+     msg('autoLock',false);
+     assert.equal(field(984),0);assert.equal(field(1008),0);
+     const hp=()=>g.W[(enemy+712)>>2],before=hp();
+     msg('key',['fire','fire',true]);tick(20,50);msg('key',['fire','fire',false]);
+     assert(hp()<before,'Manual fire must still damage a splicer');
+     assert.equal(field(1008),0);
+   }
    if(i===2||i===3){
      const {game:g}=inspect(),w=g.W;
      function actor(type,pattern){

@@ -12,9 +12,9 @@ const motion={up:0x23,down:0x29,left:0x25,right:0x27};
 // player, camera and collision tests. Resolve the pointers on each tick
 // because loading a saved game can move all three objects.
 const stickAxes=[0,0],lookDelta=[0,0],turnAxes=[0,0];
-const tileTaps=[];
+const tileTaps=[],menuSteps=[];
 let manualView=0,walkRate=1,lookRate=1;
-let autoRescue=true;
+let autoRescue=true,autoLock=false;
 function setPreferences(values){
  const rate=(value,low,high)=>Number.isFinite(value)?Math.max(low,Math.min(high,value))/100:1;
  walkRate=rate(values?.walk,50,200);
@@ -24,7 +24,7 @@ function setPreferences(values){
 }
 function resetAxes(){
  stickAxes.fill(0);lookDelta.fill(0);turnAxes.fill(0);
- tileTaps.length=0;
+ tileTaps.length=0;menuSteps.length=0;
 }
 // Mirror the applet's task 100 dispatch at 0xc7730, 0xc77f8 and
 // 0xc7ef8. Scene+500 requests the first Medical Pavilion lesson and can
@@ -84,7 +84,7 @@ function playerView(){
  const W=game.W,manager=W[(0x2258e0+32)>>2],scene=W[(manager+0xd8)>>2];
  const player=W[(scene+0x20)>>2],cam=W[(scene+0x1c)>>2];
  if(!manager||!scene||!player||!cam||W[(player+0x2b8)>>2]!==cam||W[cam>>2]!==0x11ff8)return;
- return {player,cam};
+ return {player,cam,scene};
 }
 
 // Keep only positions, never a snapshot of gameplay. All coordinates are
@@ -181,6 +181,24 @@ function trackGround(now){
  if(!autoRescue||scripted||!trail.length)return;
  if(lostSince===null)lostSince=now;
  if(now-lostSince>=RESCUE_MS)recover(true);
+}
+function inPauseMenu(){
+ const W=game.W,manager=W[0x225900>>2];
+ return mode==='menu'&&!!manager&&!!W[(manager+0xfc)>>2];
+}
+// The 7705 player checks +1048 before acquiring a target. The pause
+// menu uses its own halfword at +52 (1 on, 2 off).
+function applyAutoLock(){
+ if(mode!=='play'&&!inPauseMenu())return;
+ const view=playerView();if(!view)return;
+ const {player,scene}=view,{W,H}=game;
+ const menu=W[(scene+24)>>2];
+ if(menu&&W[menu>>2]===0x1202c)H[(menu+52)>>1]=autoLock?1:2;
+ W[(player+1048)>>2]=Number(autoLock);
+ if(!autoLock){
+   W[(player+984)>>2]=0;  // active lock
+   W[(player+1008)>>2]=0; // selected actor
+ }
 }
 function applyLook(dt){
  const dx=lookDelta[0]+turnAxes[0]*dt*.135*lookRate;
@@ -303,12 +321,12 @@ function draw(){
  SCENE.c.fill(0);
  if(journey?.sentries&&mode==="play")for(const s of journey.sentries)voltageFX(pixels,s,playerView());
  if(journey?.boss?.shade)shadeEnd(pixels,journey.boss.shade);if(journey?.arena&&mode==='play')voltageFX(pixels,journey.boss,playerView());if(journey?.arena&&!journey.released&&mode==='play')openingFX(pixels,journey);
- postMessage({type:'frame',data:pixels,mask,mode,arrow:mode==='play'&&journey?journey.arrow:null},[pixels.buffer,mask.buffer]);
+ postMessage({type:'frame',data:pixels,mask,mode,pauseMenu:inPauseMenu(),arrow:mode==='play'&&journey?journey.arrow:null},[pixels.buffer,mask.buffer]);
 }
 function input(id,action,held){if(journey?.boss?.take)return;if(held&&mode==='play'&&journey?.arena&&!journey.released&&drainInput(action))return;
  if(!game||stopped||paused||entering)return;
  let cur=keys.get(id);
- if(!held){if(cur&&cur.frames)release(id);else if(cur)cur.up=true;return}
+ if(!held){if(cur&&cur.frames&&game.now>=cur.until)release(id);else if(cur)cur.up=true;return}
  if(mode==='dying'||mode==='hackWait')return;
  if(mode==='revive'&&action!=='ok'&&action!=='num5')return;
  if(mode==='title'&&action!=='ok'&&action!=='num5')return;
@@ -328,7 +346,9 @@ function input(id,action,held){if(journey?.boss?.take)return;if(held&&mode==='pl
  // A held 1 or 3 opens the handset carousel, which expects keypad navigation.
  // Give every input device a single game tick per switch, including remaps.
  const cycle=mode==='play'&&(k===0xe022||k===0xe024);
- keys.set(id,{action,k,frames:0,up:cycle,repeat});
+ // Quick taps must span a handset menu poll, even at high host frame rates.
+ const until=inPauseMenu()?game.now+50:0;
+ keys.set(id,{action,k,frames:0,up:cycle,repeat,until});
  if(first)game.key(k,true);
  if(mode==='title'){
    last=performance.now();
@@ -348,6 +368,7 @@ function updateMode(){
    if(next!=='play'&&next!=='menu')manualView=0;
    for(const [id,item] of keys)if(motion[item.action]||item.action.startsWith('strafe'))release(id);
    mode=next;
+   applyAutoLock();
  }
 }
 function run(){
@@ -362,6 +383,11 @@ function run(){
      draw();interval=setTimeout(run,Math.max(0,40-(performance.now()-start)));return;
    }
    if(journey?.drain)setDrainCamera();
+   if(menuSteps.length&&inPauseMenu()&&!keys.size){
+     const step=menuSteps.shift();
+     input('wheel',step,true);input('wheel',step,false);
+   }
+   if(mode==='play')applyAutoLock();
    applyLook(dt);
    // The puzzle consumes direction edges, unlike walking. Leave time
    // for a one-cell nudge before repeating a held stick or arrow.
@@ -374,11 +400,21 @@ function run(){
    const tileKey=pipeKey();
    if(tileKey)game.key(tileKey,true);
    if(!journey?.arena)selectDaddy();sample=null;game.tick(dt);restoreGrip();restoreArm(journey?.boss);
+   if(inPauseMenu()){
+     // Options updates the player's flag in the same tick as the menu label.
+     const view=playerView(),menu=view&&game.W[(view.scene+24)>>2];
+     if(menu&&game.W[menu>>2]===0x1202c&&game.B[menu+4]===2){
+       const enabled=game.H[(menu+52)>>1]===1;
+       if(enabled!==autoLock){
+         autoLock=enabled;applyAutoLock();send('autoLock',enabled);
+       }
+     }
+   }
    if(tileKey)game.key(tileKey,false);
    if(exiting){if(campaign)resumeCampaign();else load('title');return}
    for(const [id,key] of keys){
      key.frames++;
-     if(key.up&&key.frames>=1)release(id);
+     if(key.up&&game.now>=key.until)release(id);
    }
    if(entering){
      const m=game.W[0x225900>>2],view=playerView();
@@ -393,7 +429,8 @@ function run(){
      }
    }
    if(!entering){
-     updateMode();if(journey?.arena)supportArena();trackGround(start);
+     updateMode();
+     if(journey?.arena)supportArena();trackGround(start);
      if(journey?.sentries&&canWalk(playerView()))for(const s of journey.sentries){s.clock+=dt;escortTick(s,playerView(),dt)}
      if(journey?.arena)fontaineTick(playerView(),dt);if(journey&&!journey.boss?.take)updateObjective();
      if(combat<0&&campaign&&devMap<partTwoStart&&mode==='play'){
@@ -412,6 +449,7 @@ function clearSession(){
  send('silence');
 }
 function presentSession(){
+ applyAutoLock();
  for(const [id,obj] of game.objects){
    if(obj.stops>game.now&&obj.clip)send('sound',[id,obj.clip,obj.volume]);
  }
@@ -536,6 +574,7 @@ function enhancedFiles(files){
 self.onmessage=({data:m})=>{
  try{
    if(m.type==='init'){
+     autoLock=m.autoLock===true;
      setPreferences(m.preferences);
      standard={...m.files};enhanced={...standard,title:standard.title.slice(),arrival:standard.arrival.slice()};
      enhancedFiles(enhanced);hdActive=m.enhanced!==false;
@@ -554,6 +593,10 @@ self.onmessage=({data:m})=>{
    else if(m.type==='chapter')startChapter(m.data);
    else if(m.type==='digits')enterDigits(m.data);
    else if(m.type==='resumeCampaign')resumeCampaign();
+   else if(m.type==='wheel'){
+     if(inPauseMenu()&&!paused&&menuSteps.length<4&&['up','down'].includes(m.data))menuSteps.push(m.data);
+   }
+   else if(m.type==='autoLock'){autoLock=m.data===true;applyAutoLock()}
    else if(m.type==='preferences')setPreferences(m.data);
    else if(journey?.boss?.take&&['move','recover','boost'].includes(m.type))return;else if(m.type==='key')input(...m.data);
    else if(m.type==='recover')recover(false);
