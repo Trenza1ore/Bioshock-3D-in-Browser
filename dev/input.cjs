@@ -173,9 +173,23 @@ async function check(){
  assert(looks().every(([x,y])=>x>0&&y<0));
  assert(Math.abs(looks()[0][0]+looks()[1][0]-36)<.01);
  assert(!keys().some(x=>x.startsWith('tap.')),'Swipe fired weapon');
- fire.onpointerup(touch(2,25,25));stick.onpointerup(touch(1,75,6));
+ // Keep walking and firing while dragging the Attack thumb past the button.
+ fire.onpointermove(touch(2,27,26));assert.equal(looks().length,2,'Attack jitter moved the camera');
+ fire.onpointermove(touch(2,-75,75));
+ assert.equal(looks().length,3);
+ assert.equal(looks().at(-1)[0],-120);
+ assert(Math.abs(looks().at(-1)[1]-51.6)<.01);
+ assert.equal(keys().at(-1),'p2.fire.true');assert.equal(moves().at(-1)[0],ux);
+ fire.onpointerup({...touch(2,-75,75),type:'pointerup'});
+ fire.onpointermove(touch(2,5,0));assert.equal(looks().length,3);
+ stick.onpointerup(touch(1,75,6));
  assert.equal(moves().at(-1).join(','),'0,0');
  assert.deepEqual(keys().slice(-2),['p2.fire.true','p2.fire.false']);
+ for(const end of ['onpointercancel','onlostpointercapture']){
+   fire.onpointerdown(touch(12,50,50));fire[end](touch(12,80,80));
+   fire.onpointermove(touch(12,110,90));assert.equal(looks().length,3);
+   assert.deepEqual(keys().slice(-2),['p12.fire.true','p12.fire.false']);
+ }
  const field=get('console');
  field.onpointerdown(touch(10,114,28));field.onpointermove(touch(10,78,61));
  field.onpointercancel({...touch(10,78,61),type:'pointercancel'});

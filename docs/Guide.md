@@ -6,7 +6,7 @@ Press **OK** and select **New Game** for the original opening. The in-game menu 
 
 ## Touch controls
 
-The bottom-left joystick walks forward and backward and strafes sideways. The stick has a small dead zone and supports partial speed and diagonal movement. Drag the game view or open space near the controls to look around. At 100% sensitivity, a swipe across the width of the picture turns 180°. Pitch is limited to 55° up or down. Tap the game display to attack, or hold the Attack button while moving and looking with separate fingers.
+The bottom-left joystick walks forward and backward and strafes sideways. The stick has a small dead zone and supports partial speed and diagonal movement. Drag the game view or open space near the controls to look around. At 100% sensitivity, a swipe across the width of the picture turns 180°. Pitch is limited to 55° up or down. Tap the display to attack, or hold **Attack** and drag the same thumb to aim while firing. You can slide beyond the button and keep moving with the other thumb. Lift your firing thumb to stop.
 
 In menus the stick navigates and a tap on the game confirms.
 

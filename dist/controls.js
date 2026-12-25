@@ -286,7 +286,7 @@ for(const [i,id] of ['primaryMouse','secondaryMouse'].entries()){
 byId('resetKeys').onclick=()=>{keyMap={...keyDefaults};mouseMap=[...mouseDefaults];saveKeys()};
 guide.addEventListener('close',()=>{editing=null;refreshKeys()});
 refreshKeys();
-let stickPointer=null,viewPointer=null;
+let stickPointer=null,viewPointer=null,attackPointer=null;
 function panelOpen(){return byId('finalChoice').open||guide.open||promptBox.open||prefsDialog.open||picker.open||cinema.open||journal.open||chapterChoice.open||keypad.open}
 function sendKey(id,action){
  if(!loaded||!action||panelOpen()||actions.get(id)===action)return;
@@ -311,7 +311,7 @@ function mark(action,val){
 }
 function resetInput(keepMouse=false){
  if(keepMouse!==true)releaseMouse();
- stickPointer=viewPointer=null;heldKeys.clear();byId('tileTarget').hidden=true;
+ stickPointer=viewPointer=attackPointer=null;heldKeys.clear();byId('tileTarget').hidden=true;
  for(const id of [...actions.keys()])clearKey(id);
  post('clear');moveKnob(0,0)
 }
@@ -351,9 +351,21 @@ stick.onlostpointercapture=stick.onpointercancel=stick.onpointerup=e=>{
 };
 for(const b of document.querySelectorAll('button[data-key]')){
  b.onpointerdown=e=>{
-   e.preventDefault();unlock();b.setPointerCapture(e.pointerId);sendKey('p'+e.pointerId,b.dataset.key)
+   e.preventDefault();unlock();b.setPointerCapture(e.pointerId);sendKey('p'+e.pointerId,b.dataset.key);
+   // Keep Attack captured outside its bounds without taking over a separate screen swipe.
+   if(b.dataset.key==='fire'&&mode==='play'&&e.pointerType==='touch'&&!attackPointer&&!panelOpen())
+     attackPointer=beginDrag(e);
  };
- b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>clearKey('p'+e.pointerId);
+ if(b.dataset.key==='fire')b.onpointermove=e=>{
+   if(attackPointer?.id===e.pointerId)dragCamera(attackPointer,e);
+ };
+ b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>{
+   if(attackPointer?.id===e.pointerId){
+     if(e.type==='pointerup')dragCamera(attackPointer,e);
+     attackPointer=null;
+   }
+   clearKey('p'+e.pointerId);
+ };
  b.onclick=e=>{if(!e.detail){unlock();sendKey('access',b.dataset.key);clearKey('access')}};
 }
 // A drag rotates the native game camera. Use total travel in screen units,
@@ -386,15 +398,17 @@ function showTile(cell){
  marker.style.left=(138+27*cell[0])/3.2+'%';
  marker.style.top=(19+27*cell[1])/2.4+'%';
 }
+function beginDrag(e){
+ const width=Math.max(1,screenView.getBoundingClientRect().width);
+ return {id:e.pointerId,x:e.clientX,y:e.clientY,dragged:false,sensitivity:180/width};
+}
 function startView(e,onScreen){
  if(locked()||capturing||viewPointer||!loaded||panelOpen()||(!onScreen&&mode!=='play'))return;
  if(!onScreen&&e.target?.closest('button,header,#stick,.picture,.sideGuide'))return;
  e.preventDefault();unlock();
  const owner=onScreen?screenView:surface;
  owner.setPointerCapture(e.pointerId);
- const width=Math.max(1,screenView.getBoundingClientRect().width);
- viewPointer={id:e.pointerId,x:e.clientX,y:e.clientY,dragged:false,mode,play:mode==='play',
-    tap:onScreen,mouse:e.pointerType==='mouse',button:e.button,sensitivity:180/width};
+ viewPointer={...beginDrag(e),mode,play:mode==='play',tap:onScreen,mouse:e.pointerType==='mouse',button:e.button};
  if(mode==='pipes'||mode==='offer'){
    viewPointer.initial=viewPointer.target=hackTarget(e);
    showTile(viewPointer.target);
@@ -412,7 +426,10 @@ function look(e){
    }
    return;
  }
- if(!p.play||mode!=='play')return;
+ if(p.play)dragCamera(p,e);
+}
+function dragCamera(p,e){
+ if(mode!=='play')return;
  const dx=e.clientX-p.x,dy=e.clientY-p.y;
  if(!p.dragged&&Math.hypot(dx,dy)<4)return;
  if(!dx&&!dy)return;
