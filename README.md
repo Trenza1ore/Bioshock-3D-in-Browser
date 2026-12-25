@@ -1,7 +1,7 @@
 <img width="1246" height="468" alt="patrol-v2" src="https://github.com/user-attachments/assets/c7c53535-432f-4b61-afba-5c98f06fc1a9" />
 
 
-Run Indiagames' 3D flip-phone adaptation of *BioShock* in a modern browser. A JavaScript ARM emulator and BREW compatibility layer run the Nokia 7705 executable (v1.5.2.1) with its original 320 × 240 renderer.
+Run Indiagames' 3D flip-phone adaptation of *BioShock* in a **modern browser** or **Android device**. This project consists of a JavaScript ARM emulator and a BREW compatibility layer to run the Nokia 7705 executable (v1.5.2.1) with its original 320 × 240 software renderer. Control has been optimized for both mobile devices and PCs.
 
 **[Download the latest release](https://github.com/Trenza1ore/Bioshock-3D-in-Browser/releases/latest)** · [Controls and restoration notes](docs/Guide.md) · [Playthrough test checklist](docs/BioShock3D-Playthrough.md)
 
@@ -18,14 +18,16 @@ The [original mobile adaptation](https://bioshock.fandom.com/wiki/BioShock_3D_%2
 
 ## New features
 
-- Walk and strafe with the stick or WASD. Click the display for mouse look or drag on touchscreens. Remap keys and mouse buttons in Controls. Adjust movement speed and camera sensitivity independently.
+- Walk and strafe with the stick or WASD. Move camera with mouse on PC or touch & drag on touchscreens. Remap keys and mouse buttons in Controls. Adjust movement speed and camera sensitivity independently.
 - Hack by tapping tiles or using the stick and **Tile**. If you fall through the map, return to solid ground manually or enable automatic rescue.
 - **Enhanced graphics** uses higher-detail models and textures from the OpenGL ES builds. Level geometry is unchanged. Toggle it in Settings and reload to switch modes.
 - Open **Dev** with **L** to jump to any of the 17 maps with gear from earlier levels.
 - Try six **Combat Test** encounters with all weapons and plasmids, including Bouncer and Rosie patrols with Little Sisters. These sessions leave your campaign save untouched.
 
-### Enhanced graphics
 
+<img width="2488" height="1280" alt="1591" src="https://github.com/user-attachments/assets/35d24a7b-9364-405e-8cbe-f96feefb6b52" />
+
+### Enhanced graphics
 https://github.com/user-attachments/assets/1f120edd-5a69-4289-be58-26f829074570
 
 Check [here](dev/compare_graphics/README.md) for scripts to generate these side-by-side comparison videos.
