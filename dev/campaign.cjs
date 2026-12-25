@@ -101,7 +101,7 @@ function run(){
      case 'Walk through the unlocked door': assert(phase==='play'&&pos[1]>-140,stage);break;
      case 'Activate Emergency Access': assert(pos[2]>44&&pos[0]>35,stage);break;
      case 'Activate the electrical override': assert(pos[2]>44&&pos[1]<-155,stage);break;
-     case 'Vita-Chamber prompt': assert.equal(hash,275150246,stage);break;
+     case 'Vita-Chamber prompt': assert.equal(phase,'revive');assert.equal(hash,275150246,stage);break;
      case 'Revive in the foyer': assert(pos[0]<-100&&pos[1]>-25,stage);break;
      case 'Pass the two upstairs doors': assert(pos[1]<-480,stage);break;
      case 'Enter Medical Pavilion B': assert.equal(area,133,stage);assert.equal(phase,'play',stage);break;

@@ -23,6 +23,8 @@ test: check build
 	$(NODE) dev/input.cjs "$(HTML)"
 
 verify: test
+	REVIVAL=all $(NODE) dev/smoke.cjs "$(HTML)"
+	REVIVAL=chamber $(NODE) dev/smoke.cjs "$(HTML)"
 	COMBAT=original $(NODE) dev/smoke.cjs "$(HTML)"
 	COMBAT=enhanced $(NODE) dev/smoke.cjs "$(HTML)"
 	LEVELS=1 $(NODE) dev/smoke.cjs "$(HTML)"
