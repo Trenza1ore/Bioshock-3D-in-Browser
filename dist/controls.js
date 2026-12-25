@@ -79,7 +79,7 @@ const matchData=[
  ['Fontaine’s arena','2 security bots, 2 turrets and a camera'],
  ['Fontaine’s arena','Bouncer, 4 Splicers and a security bot'],
 ];
-let activeFight=-1,selectedFight=0,activeHD=true;
+let activeFight=-1,selectedFight=0;
 function chooseFight(i){
  selectedFight=i;
  byId('combatPanel').hidden=false;byId('levelOptions').hidden=true;
@@ -91,7 +91,7 @@ function chooseFight(i){
  byId('launchLevel').textContent=i===activeFight?'Restart fight':'Start fight';
 }
 function startFight(index,hd){
- resetInput();silence();unlock();linkedRun=false;activeHD=hd;
+ resetInput();silence();unlock();linkedRun=false;
  byId('devStatus').textContent='Loading · '+matchData[index][0];
  byId('devLoading').hidden=false;
  post('combat',{index,hd});
@@ -99,7 +99,6 @@ function startFight(index,hd){
 }
 byId('tabCombat').onclick=()=>chooseFight(selectedFight);
 matchData.forEach((_,i)=>byId('fight'+i).onclick=()=>chooseFight(i));
-byId('retryFight').onclick=()=>startFight(activeFight,activeHD);
 byId('dev').onclick=()=>{
  if(!loaded)return;
  if(activeFight>=0)chooseFight(activeFight);else chooseArea(testing||selection);
@@ -116,6 +115,21 @@ byId('launchLevel').onclick=()=>{
  linkedRun=false;post('level',mapCodes.indexOf(selection));picker.close();
 };
 byId('leaveTest').onclick=()=>{post('resumeCampaign');picker.close()};
+const lockSwitch=byId('autoLock'),lockPref='rapture.autoLock';
+function readAutoLock(){
+ lockSwitch.checked=false;
+ try{lockSwitch.checked=localStorage.getItem(lockPref)==='1'}catch{}
+}
+readAutoLock();
+function saveAutoLock(enabled){
+ lockSwitch.checked=enabled;
+ try{localStorage.setItem(lockPref,lockSwitch.checked?'1':'0')}
+ catch{notify('Auto lock-on changed for this session only.')}
+}
+lockSwitch.onchange=()=>{
+ saveAutoLock(lockSwitch.checked);
+ post('autoLock',lockSwitch.checked);
+};
 const controlPrefs={walk:100,look:100,autoRescue:true};
 const enhancedSwitch=byId('enhanced'),graphicsKey='rapture.enhanced';
 try{enhancedSwitch.checked=localStorage.getItem(graphicsKey)!=='0'}catch{enhancedSwitch.checked=true}
@@ -177,7 +191,7 @@ const keySlots=[
  ['plasmid','Plasmid','KeyQ'],['weapon','Weapon','KeyE'],['ammo','Change ammo','KeyX'],
  ['lsk','Reload / refill EVE','KeyR'],['rsk','Heal / skip scene','KeyV'],
  ['ok','Crouch / OK','KeyC'],['confirm','Crouch / OK (alternate)','Enter'],
- ['back','Back / pause','Escape'],['pause','Back / pause (alternate)','KeyP'],
+ ['back','Back / pause','KeyP'],
  ['dev','Dev menu','KeyL'],['objective','Part 2 objective','KeyG'],['fullscreen','Fullscreen','KeyF'],
  ['controls','Controls','KeyH'],['settings','Settings','Comma'],['sound','Sound','KeyM'],['speed','Speed up scene','ShiftLeft']
 ];
@@ -188,6 +202,8 @@ let keyMap={...keyDefaults},mouseMap=[...mouseDefaults],editing=null;
 const mouseOptions=['fire','use','ok','plasmid','weapon','ammo','lsk','rsk','back'];
 try{
  const saved=JSON.parse(localStorage.getItem(keyStore));
+ // Older profiles used Escape as the primary key and P as the alternate.
+ if(saved?.keys?.back==='Escape')saved.keys.back=saved.keys.pause||'KeyP';
  const codes=keySlots.map(([slot])=>saved?.keys?.[slot]);
  if(codes.every(c=>typeof c==='string'&&/^[A-Za-z0-9]+$/.test(c))&&new Set(codes).size===codes.length)
    keyMap=Object.fromEntries(keySlots.map(([slot],i)=>[slot,codes[i]]));
@@ -226,7 +242,7 @@ addHints('movementGuide','Movement',[
  ['Crouch / OK','ok','confirm'],['Use','use']
 ]);
 addHints('movementGuide','Game',[
- ['Pause','back','pause'],['Objective','objective'],['Dev menu','dev'],['Fullscreen','fullscreen'],['Controls','controls']
+ ['Pause','back'],['Objective','objective'],['Dev menu','dev'],['Fullscreen','fullscreen'],['Controls','controls']
 ]);
 addHints('combatGuide','Combat',[
  ['Attack','fire'],['Reload / EVE','lsk'],['Heal / Skip','rsk'],['Change ammo','ammo']
@@ -286,7 +302,7 @@ for(const [i,id] of ['primaryMouse','secondaryMouse'].entries()){
 byId('resetKeys').onclick=()=>{keyMap={...keyDefaults};mouseMap=[...mouseDefaults];saveKeys()};
 guide.addEventListener('close',()=>{editing=null;refreshKeys()});
 refreshKeys();
-let stickPointer=null,viewPointer=null;
+let stickPointer=null,viewPointer=null,attackPointer=null;
 function panelOpen(){return byId('finalChoice').open||guide.open||promptBox.open||prefsDialog.open||picker.open||cinema.open||journal.open||chapterChoice.open||keypad.open}
 function sendKey(id,action){
  if(!loaded||!action||panelOpen()||actions.get(id)===action)return;
@@ -311,7 +327,7 @@ function mark(action,val){
 }
 function resetInput(keepMouse=false){
  if(keepMouse!==true)releaseMouse();
- stickPointer=viewPointer=null;heldKeys.clear();byId('tileTarget').hidden=true;
+ wheelTravel=0;stickPointer=viewPointer=attackPointer=null;heldKeys.clear();byId('tileTarget').hidden=true;
  for(const id of [...actions.keys()])clearKey(id);
  post('clear');moveKnob(0,0)
 }
@@ -351,9 +367,21 @@ stick.onlostpointercapture=stick.onpointercancel=stick.onpointerup=e=>{
 };
 for(const b of document.querySelectorAll('button[data-key]')){
  b.onpointerdown=e=>{
-   e.preventDefault();unlock();b.setPointerCapture(e.pointerId);sendKey('p'+e.pointerId,b.dataset.key)
+   e.preventDefault();unlock();b.setPointerCapture(e.pointerId);sendKey('p'+e.pointerId,b.dataset.key);
+   // Keep Attack captured outside its bounds without taking over a separate screen swipe.
+   if(b.dataset.key==='fire'&&mode==='play'&&e.pointerType==='touch'&&!attackPointer&&!panelOpen())
+     attackPointer=beginDrag(e);
  };
- b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>clearKey('p'+e.pointerId);
+ if(b.dataset.key==='fire')b.onpointermove=e=>{
+   if(attackPointer?.id===e.pointerId)dragCamera(attackPointer,e);
+ };
+ b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>{
+   if(attackPointer?.id===e.pointerId){
+     if(e.type==='pointerup')dragCamera(attackPointer,e);
+     attackPointer=null;
+   }
+   clearKey('p'+e.pointerId);
+ };
  b.onclick=e=>{if(!e.detail){unlock();sendKey('access',b.dataset.key);clearKey('access')}};
 }
 // A drag rotates the native game camera. Use total travel in screen units,
@@ -386,15 +414,17 @@ function showTile(cell){
  marker.style.left=(138+27*cell[0])/3.2+'%';
  marker.style.top=(19+27*cell[1])/2.4+'%';
 }
+function beginDrag(e){
+ const width=Math.max(1,screenView.getBoundingClientRect().width);
+ return {id:e.pointerId,x:e.clientX,y:e.clientY,dragged:false,sensitivity:180/width};
+}
 function startView(e,onScreen){
  if(locked()||capturing||viewPointer||!loaded||panelOpen()||(!onScreen&&mode!=='play'))return;
  if(!onScreen&&e.target?.closest('button,header,#stick,.picture,.sideGuide'))return;
  e.preventDefault();unlock();
  const owner=onScreen?screenView:surface;
  owner.setPointerCapture(e.pointerId);
- const width=Math.max(1,screenView.getBoundingClientRect().width);
- viewPointer={id:e.pointerId,x:e.clientX,y:e.clientY,dragged:false,mode,play:mode==='play',
-    tap:onScreen,mouse:e.pointerType==='mouse',button:e.button,sensitivity:180/width};
+ viewPointer={...beginDrag(e),mode,play:mode==='play',tap:onScreen,mouse:e.pointerType==='mouse',button:e.button};
  if(mode==='pipes'||mode==='offer'){
    viewPointer.initial=viewPointer.target=hackTarget(e);
    showTile(viewPointer.target);
@@ -412,7 +442,10 @@ function look(e){
    }
    return;
  }
- if(!p.play||mode!=='play')return;
+ if(p.play)dragCamera(p,e);
+}
+function dragCamera(p,e){
+ if(mode!=='play')return;
  const dx=e.clientX-p.x,dy=e.clientY-p.y;
  if(!p.dragged&&Math.hypot(dx,dy)<4)return;
  if(!dx&&!dy)return;
@@ -472,11 +505,8 @@ document.addEventListener('pointerlockchange',()=>{
  if(locked()){
    if(!capturing||mode!=='play'||panelOpen())releaseMouse();
  }else if(capturing){
-   // Browsers consume Escape themselves when releasing the pointer.
+   // Escape releases the pointer without backing out of the game.
    resetInput();
-   if(mode==='play'&&!panelOpen()&&document.hasFocus()){
-     sendKey('escapeLock','back');clearKey('escapeLock');
-   }
  }
 });
 document.addEventListener('mousemove',e=>{
@@ -504,6 +534,18 @@ for(const node of [surface,screenView]){
  node.onpointermove=look;
  node.onpointerup=node.onpointercancel=node.onlostpointercapture=finishView;
 }
+// A wheel notch acts like one keypad tap. Accumulate small trackpad deltas.
+let wheelTravel=0,lastWheel=0;
+window.addEventListener('wheel',e=>{
+ if(!pauseMenu||panelOpen()||e.ctrlKey||e.metaKey||!e.deltaY)return;
+ e.preventDefault();
+ if(e.timeStamp-lastWheel>180||wheelTravel*e.deltaY<0)wheelTravel=0;
+ lastWheel=e.timeStamp;
+ wheelTravel+=e.deltaY;
+ if(e.deltaMode===0&&Math.abs(wheelTravel)<40)return;
+ post('wheel',wheelTravel<0?'up':'down');
+ wheelTravel=0;
+},{passive:false});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 const turnDirections={lookLeft:'left',lookRight:'right',lookUp:'up',lookDown:'down'};
 function updateTurn(){
@@ -515,6 +557,7 @@ window.addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  if(guide.open&&editing){
    e.preventDefault();
+   if(e.code==='Escape'){editing=null;refreshKeys();return}
    if(e.repeat||!e.code||e.code==='Unidentified'||['ControlLeft','ControlRight','MetaLeft','MetaRight','AltLeft','AltRight','Tab'].includes(e.code))return;
    const other=keySlots.find(([slot])=>keyMap[slot]===e.code);
    if(other)keyMap[other[0]]=keyMap[editing];
@@ -532,7 +575,6 @@ window.addEventListener('keydown',e=>{
    return;
  }
  if(action==='confirm')action='ok';
- if(action==='pause')action='back';
  if(action==='back')releaseMouse();
  if(mode==='play'){
    if(action==='left')action='strafeL';

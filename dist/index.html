@@ -85,7 +85,7 @@
   <div class="startrow">
    <button id="partTwo" class="flat" hidden>Part 2</button>
   </div>
-  <div class="shortcuts"><span><kbd id="hint-lookUp">↑</kbd><kbd id="hint-lookDown">↓</kbd>Navigate</span><span><kbd id="hint-confirm">Enter</kbd>Select</span><span><kbd id="hint-back">Esc</kbd>Back</span></div>
+  <div class="shortcuts"><span><kbd id="hint-lookUp">↑</kbd><kbd id="hint-lookDown">↓</kbd>Navigate</span><span><kbd id="hint-confirm">Enter</kbd>Select</span><span><kbd id="hint-back">P</kbd>Back</span></div>
   <div class="movie">
    <button data-key="rsk" class="flat" id="skip">Skip <kbd>RSK</kbd></button>
    <button data-key="speed" class="flat"><svg><use href="#next"/></svg>Hold to speed up</button>
@@ -110,7 +110,7 @@
 </section>
 <section class="rightpad" aria-label="Actions">
  <div class="selectpad">
-  <button data-key="back" title="Back (Esc)" class="round back">Back</button>
+  <button data-key="back" title="Back (P)" class="round back">Back</button>
   <button id="menuOK" data-key="ok" title="Select (Enter)" class="round gold ok">OK</button>
  </div>
  <div class="pipepad">
@@ -128,8 +128,7 @@
 <div class="functionKeys">
  <button data-key="lsk" class="flat">LSK</button><button data-key="rsk" class="flat">RSK</button>
 </div>
-<button id="retryFight" class="flat" hidden>Restart fight</button>
-<button data-key="back" id="pause" class="flat" aria-label="Pause game" title="Pause / save (Esc)"><svg><use href="#pauseGlyph"/></svg><span>Pause</span></button>
+<button data-key="back" id="pause" class="flat" aria-label="Pause game" title="Pause / save (P)"><svg><use href="#pauseGlyph"/></svg><span>Pause</span></button>
 </main>
 <dialog id="levelPicker" aria-labelledby="levelTitle">
  <form method="dialog"><button class="close" aria-label="Close Dev menu"><svg><use href="#close"/></svg></button></form>
@@ -272,11 +271,15 @@
 <dialog id="guide">
  <form method="dialog"><button class="close" aria-label="Close"><svg><use href="#close"/></svg></button></form>
  <h1>Controls</h1>
+ <div class="rescueOptions">
+  <label for="autoLock">Auto lock-on<input id="autoLock" type="checkbox" role="switch" aria-describedby="autoLockHint"></label>
+  <p id="autoLockHint">Automatically aim at nearby enemies when they enter your sights.</p>
+ </div>
  <div class="rescueOptions" id="sideGuideOptions">
   <label for="sideGuideSwitch">Show desktop control hints<input type="checkbox" role="switch" id="sideGuideSwitch" checked></label>
  </div>
- <p>Click the game during play to capture the mouse. Move to look, then hold left click to attack by default. Esc releases the mouse. If capture is unavailable, drag to look.</p>
- <p>On touchscreens, move with the stick, drag to look and tap to attack. In menus, tap to confirm. Press Weapon or Plasmid once per switch. Holding either cycles only once.</p>
+ <p>Click the game during play to capture the mouse. Move to look, then hold left click to attack by default. Esc releases the mouse. Press P to pause or go back. Scroll to navigate the pause menu. If capture is unavailable, drag to look.</p>
+ <p>On touchscreens, move with the stick, drag to look and tap to attack. Hold Attack and drag the same thumb to aim while firing. In menus, tap to confirm. Press Weapon or Plasmid once per switch. Holding either cycles only once.</p>
  <h2>Mouse</h2>
  <div class="mouseBindings">
   <label>Left click<select id="primaryMouse"></select></label>

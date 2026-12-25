@@ -4,15 +4,17 @@ This player runs the supplied Studio Tridev / Indiagames BREW game. The game, it
 
 Press **OK** and select **New Game** for the original opening. The in-game menu handles saves. Choose **Pause → Save**, then **Load** from the game menu. A save stays in the current browser profile and origin. It is separate from an offline copy. File URL storage differs between browsers.
 
+Open **Controls → Auto lock-on** to enable the original targeting assistance. The pause menu’s **Options → Auto-lock** setting stays in sync. It starts off, and your browser remembers your choice for both touch and desktop play.
+
 ## Touch controls
 
-The bottom-left joystick walks forward and backward and strafes sideways. The stick has a small dead zone and supports partial speed and diagonal movement. Drag the game view or open space near the controls to look around. At 100% sensitivity, a swipe across the width of the picture turns 180°. Pitch is limited to 55° up or down. Tap the game display to attack, or hold the Attack button while moving and looking with separate fingers.
+The bottom-left joystick walks forward and backward and strafes sideways. The stick has a small dead zone and supports partial speed and diagonal movement. Drag the game view or open space near the controls to look around. At 100% sensitivity, a swipe across the width of the picture turns 180°. Pitch is limited to 55° up or down. Tap the display to attack, or hold **Attack** and drag the same thumb to aim while firing. You can slide beyond the button and keep moving with the other thumb. Lift your firing thumb to stop.
 
 In menus the stick navigates and a tap on the game confirms.
 
 ## Desktop controls
 
-Click the display during gameplay to capture the mouse. Move to look and hold left click to attack. Esc releases the pointer. Click again to recapture it after a menu. If capture is unavailable, drag to look.
+Click the display during gameplay to capture the mouse. Move to look and hold left click to attack. Esc releases the pointer without pausing. Press P to pause or go back. Use the mouse wheel to move up and down the pause menu. Click again to recapture it after a menu. If capture is unavailable, drag to look.
 
 On wide desktop screens, the side panels show your current bindings. Toggle **Controls → Show desktop control hints** to hide or restore both panels. The browser remembers your choice.
 
@@ -31,7 +33,7 @@ Open **Controls** to change keys or assign left and right clicks. Selecting a ke
 | Reload / refill EVE (LSK) | R |
 | Heal / skip scene (RSK) | V |
 | Crouch / OK | C or Enter |
-| Back / pause | Esc or P |
+| Back / pause | P |
 | Dev menu | L |
 | Part 2 objective | G |
 | Fullscreen | F |
@@ -74,7 +76,7 @@ The prototype includes 42 Gatherer’s Garden entries. The handset supports a di
 
 For side-by-side PNG and MP4 comparisons, see [the capture scripts](../dev/compare_graphics/README.md).
 
-**Dev → Combat Test** lets you start six temporary fights with all weapons, plasmids and full supplies. Choose Enhanced graphics before starting or restarting to compare models. Pause to restart the fight, or open Dev to leave. For the full Fontaine fight, choose **Dev → Part 2 → 11** and drain him with the syringe.
+**Dev → Combat Test** lets you start six temporary fights with all weapons, plasmids and full supplies. Choose Enhanced graphics before starting or restarting to compare models. Open Dev to restart or leave a fight. For the full Fontaine fight, choose **Dev → Part 2 → 11** and drain him with the syringe.
 
 In Medical Pavilion and Neptune’s Bounty, follow the Little Sister and her protector. The pair pauses at a corpse to gather ADAM. Attack the protector to start the fight.
 

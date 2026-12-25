@@ -48,7 +48,7 @@ class Channel{
      thread.on('error',err=>{throw err});
    })()
  }
- async postMessage(data,transfer){outgoing.push(data.type==='key'?data.data:['move','look','turn','preferences','pause','tile','digits','hackChoice'].includes(data.type)?[data.type,data.data]:data.type);await this.ready;thread.postMessage(data,transfer)}
+ async postMessage(data,transfer){outgoing.push(data.type==='key'?data.data:['move','look','turn','wheel','autoLock','preferences','pause','tile','digits','hackChoice'].includes(data.type)?[data.type,data.data]:data.type);await this.ready;thread.postMessage(data,transfer)}
 }
 const body=mock(),dom=mock({body,createElement:()=>mock(),getElementById:get,querySelector:()=>null,
  querySelectorAll(q){if(q==='button[data-key]')return all.filter(x=>x.dataset.key);return all.filter(x=>x.dataset.key===q.match(/"(.+)"/)?.[1])}});
@@ -173,9 +173,23 @@ async function check(){
  assert(looks().every(([x,y])=>x>0&&y<0));
  assert(Math.abs(looks()[0][0]+looks()[1][0]-36)<.01);
  assert(!keys().some(x=>x.startsWith('tap.')),'Swipe fired weapon');
- fire.onpointerup(touch(2,25,25));stick.onpointerup(touch(1,75,6));
+ // Keep walking and firing while dragging the Attack thumb past the button.
+ fire.onpointermove(touch(2,27,26));assert.equal(looks().length,2,'Attack jitter moved the camera');
+ fire.onpointermove(touch(2,-75,75));
+ assert.equal(looks().length,3);
+ assert.equal(looks().at(-1)[0],-120);
+ assert(Math.abs(looks().at(-1)[1]-51.6)<.01);
+ assert.equal(keys().at(-1),'p2.fire.true');assert.equal(moves().at(-1)[0],ux);
+ fire.onpointerup({...touch(2,-75,75),type:'pointerup'});
+ fire.onpointermove(touch(2,5,0));assert.equal(looks().length,3);
+ stick.onpointerup(touch(1,75,6));
  assert.equal(moves().at(-1).join(','),'0,0');
  assert.deepEqual(keys().slice(-2),['p2.fire.true','p2.fire.false']);
+ for(const end of ['onpointercancel','onlostpointercapture']){
+   fire.onpointerdown(touch(12,50,50));fire[end](touch(12,80,80));
+   fire.onpointermove(touch(12,110,90));assert.equal(looks().length,3);
+   assert.deepEqual(keys().slice(-2),['p12.fire.true','p12.fire.false']);
+ }
  const field=get('console');
  field.onpointerdown(touch(10,114,28));field.onpointermove(touch(10,78,61));
  field.onpointercancel({...touch(10,78,61),type:'pointercancel'});
@@ -188,6 +202,14 @@ async function check(){
  // Real control handlers with browser-owned pointer lock events simulated.
  const keyButton=slot=>vm.runInContext('keyButtons.get("'+slot+'")',context);
  get('controls').click();
+ const lock=get('autoLock');
+ assert.equal(lock.checked,false);assert(!storage.has('rapture.autoLock'));
+ for(const enabled of [true,false]){
+   lock.checked=enabled;lock.onchange();
+   assert.deepEqual(outgoing.at(-1),['autoLock',enabled]);
+   assert.equal(storage.get('rapture.autoLock'),enabled?'1':'0');
+   lock.checked=!enabled;vm.runInContext('readAutoLock()',context);assert.equal(lock.checked,enabled);
+ }
  const hints=get('sideGuideSwitch');
  assert.equal(hints.checked,true);hints.checked=false;hints.onchange();
  assert.equal(storage.get('rapture.sideHints'),'0');
@@ -220,6 +242,10 @@ async function check(){
  assert.equal(looks().at(-1)[0],4);assert(looks().at(-1)[1]<0);
  dom.events.mousedown(mouse);dom.events.mouseup(mouse);
  assert.deepEqual(keys().slice(-2),['mouse0.fire.true','mouse0.fire.false']);
+ const beforeEscape=keys().length;
+ dom.exitPointerLock();keystroke('Escape');
+ assert.equal(keys().length,beforeEscape,'Escape must not pause or go back');
+ screen.onpointerdown(mouse);
  get('controls').click();assert.equal(dom.pointerLockElement,null);get('guideDone').click();
  delete screen.requestPointerLock;
  console.log('Passed key swaps, reset, camera axes, mouse capture routing and dialog release.');
@@ -233,9 +259,23 @@ async function check(){
  stick.onpointermove(touch(15,145,75));
  assert.equal(moves().length,afterRescue,'Old touches must not restart motion');
  console.log('Passed rescue preferences, manual return and stick release.');
+ const wheel=deltaY=>context.events.wheel({deltaY,deltaMode:0,timeStamp:Date.now(),preventDefault(){}});
+ const countBeforeWheel=outgoing.length;wheel(100);
+ assert.equal(outgoing.length,countBeforeWheel,'Wheel must not affect gameplay');
  const pause=get('pause');pause.onpointerdown(touch(3,1,1));pause.onpointerup(touch(3,1,1));await phase('menu');
- await delay(250);
- keystroke('Enter');await phase('play');
+ const advance=async action=>{
+   const n=frames.length;action();await waitFor(()=>frames.length>=n+7,'pause menu input');
+ };
+ await advance(()=>{});await advance(()=>{wheel(-100);wheel(-100)}); // Resume -> Quit -> Options
+ await advance(()=>keystroke('Enter'));
+ await advance(()=>wheel(100));await advance(()=>wheel(100)); // Volume -> View -> Auto-lock
+ await advance(()=>keystroke('Enter'));
+ assert(lock.checked);assert.equal(storage.get('rapture.autoLock'),'1');
+ get('controls').click();lock.checked=false;lock.onchange();get('guideDone').click();
+ await advance(()=>keystroke('Enter'));assert(lock.checked,'Options must follow the Controls toggle');
+ await advance(()=>keystroke('Enter'));assert(!lock.checked);assert.equal(storage.get('rapture.autoLock'),'0');
+ await advance(()=>keystroke('KeyP'));keystroke('KeyP');await phase('play');
+ console.log('Passed pause wheel navigation and two-way auto lock-on sync.');
  keystroke('KeyL');
  assert(get('levelPicker').open);assert.deepEqual(outgoing.at(-1),['pause',true]);
  // Replace film clock only. Exercise natural completion, seek and replay
@@ -292,14 +332,13 @@ async function check(){
  get('matchHD').checked=true;get('launchLevel').click();
  await waitFor(()=>get('devLoading').hidden,'Rapture’s Finest');
  await phase('play');keystroke('KeyP');await phase('menu');
- assert(!get('retryFight').hidden);get('retryFight').click();
- await waitFor(()=>get('devLoading').hidden,'Combat restart');await phase('play');
+ assert(!elements.has('retryFight'));
+ keystroke('KeyP');await phase('play');
  get('dev').click();assert(!get('combatPanel').hidden);
  get('matchHD').checked=false;get('launchLevel').click();
  await waitFor(()=>get('devLoading').hidden,'Original graphics');await phase('play');
  get('dev').click();get('leaveTest').click();
  await waitFor(()=>get('devLabel').textContent==='Dev','Resume after combat');
- assert(get('retryFight').hidden);
  console.log('Combat Test: launch, pause, restart, graphics and return passed.');
  console.log('Passed 17 previews, keyboard and touch menu launch, part switching and return.');
  get('controls').onclick();assert(get('guide').open);
