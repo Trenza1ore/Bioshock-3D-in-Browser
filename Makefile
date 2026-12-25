@@ -19,7 +19,7 @@ check:
 	@for f in dist/*.js dev/*.cjs dev/compare_graphics/*.cjs; do $(NODE) --check "$$f" || exit 1; done
 
 test: check build
-	COMPASS=1 $(NODE) dev/smoke.cjs "$(HTML)"
+	COMPASS=1 MOTION=1 $(NODE) dev/smoke.cjs "$(HTML)"
 	$(NODE) dev/input.cjs "$(HTML)"
 
 verify: test

@@ -18,7 +18,7 @@ The [original mobile adaptation](https://bioshock.fandom.com/wiki/BioShock_3D_%2
 
 ## New features
 
-- Walk and strafe with the stick or WASD. Drag to look around. Adjust movement speed and camera sensitivity independently.
+- Walk and strafe with the stick or WASD. Click the display for mouse look or drag on touchscreens. Remap keys and mouse buttons in Controls. Adjust movement speed and camera sensitivity independently.
 - Hack by tapping tiles or using the stick and **Tile**. If you fall through the map, return to solid ground manually or enable automatic rescue.
 - **Enhanced graphics** uses higher-detail models and textures from the OpenGL ES builds. Level geometry is unchanged. Toggle it in Settings and reload to switch modes.
 - Open **Dev** with **L** to jump to any of the 17 maps with gear from earlier levels.
